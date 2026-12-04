@@ -461,6 +461,32 @@ const { Client } = require('./wa-client');
     assert.equal(cap.length, 5, 'a daily bucket is capped'); assert.equal(cap[cap.length - 1].p.k, 7, 'the newest events are kept');
     console.log('usage events: ok');
   }
+  /* ---- audit regressions: concurrent rank lock, rank cleanup on delete, /api/config CORS ---- */
+  { const base = 'http://127.0.0.1:' + srv.server.address().port;
+    const mem = new Map();
+    const slowStore = {
+      kind: 'mem',
+      async get(k) { await new Promise(r => setTimeout(r, 2)); return mem.has(k) ? mem.get(k) : null; },
+      async set(k, v, o) { await new Promise(r => setTimeout(r, 2)); if (o && o.nx && mem.has(k)) return false; mem.set(k, v); return true; },
+      async del(k) { mem.delete(k); },
+      async scan(p) { return [...mem.keys()].filter(k => k.startsWith(p)); },
+    };
+    const AS = require('../accounts').create(slowStore);
+    const players = await Promise.all(Array.from({ length: 6 }, (_, i) => AS.routes.claim({ name: 'Race_' + i }, { ip: '7.7.7.' + i })));
+    await Promise.all(players.map((p, i) => AS.routes.rankSubmit({ kos: (i + 1) * 10, wins: i + 1, board: 'kos' }, { token: p.token })));
+    const board = await AS.routes.rankList({ board: 'kos', limit: 20 }, {});
+    assert.equal(board.entries.length, 6, 'concurrent rank submits do not clobber each other: ' + board.entries.length);
+    await AS.routes.remove({}, { token: players[5].token });
+    const afterDel = await AS.routes.rankList({ board: 'kos', limit: 20 }, {});
+    assert.equal(afterDel.entries.length, 5, 'deleted account is removed from cached rank boards');
+    assert.ok(!afterDel.entries.some(e => e.name === 'Race_5'), 'deleted user name is gone from leaderboard');
+    const opt = await fetch(base + '/api/config', { method: 'OPTIONS' });
+    assert.equal(opt.status, 204, '/api/config OPTIONS returns 204');
+    assert.equal(opt.headers.get('access-control-allow-origin'), '*', '/api/config OPTIONS has CORS header');
+    const postCfg = await fetch(base + '/api/config', { method: 'POST' });
+    assert.equal(postCfg.status, 405, '/api/config POST returns 405');
+    console.log('audit regressions: ok');
+  }
   [g1, g2, ...full].forEach(c => c.close());
   console.log('server integration tests pass'); await srv.stop(); process.exit(0);
 })().catch(e => { console.error('FAIL', e); process.exit(1); });

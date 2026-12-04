@@ -231,7 +231,25 @@ function create(store) {
   const needPass = a => { if (!a.u.p) throw new Fail(400, 'nopass', 'This name has no password yet. Protect it with a password first.'); };
   async function loadData(l) { const v = await store.get('data:' + l); try { return v ? JSON.parse(v) : null; } catch (e) { return null; } }
 
-  async function eraseUser(l, u) { await dropTokens(l); await store.del('user:' + l); if (u.e) await store.del('email:' + lname(u.e)); await store.del('data:' + l); await wallet.erase(l); }
+  const rankLocks = new Map();
+  function withRankLock(board, fn) {
+    const prev = rankLocks.get(board) || Promise.resolve();
+    const run = prev.then(fn, fn);
+    const tail = run.catch(() => {});
+    rankLocks.set(board, tail);
+    tail.then(() => { if (rankLocks.get(board) === tail) rankLocks.delete(board); });
+    return run;
+  }
+  async function removeFromBoards(l) {
+    for (const board of RANK.boards) {
+      await withRankLock(board, async () => {
+        const top = await readBoard(board);
+        const next = top.filter(e => e && e.l !== l);
+        if (next.length !== top.length) await writeBoard(board, next);
+      });
+    }
+  }
+  async function eraseUser(l, u) { await dropTokens(l); await store.del('user:' + l); if (u.e) await store.del('email:' + lname(u.e)); await store.del('data:' + l); await wallet.erase(l); await removeFromBoards(l); }
   /* Erase accounts nobody has used for an explicitly enabled ACCOUNT_TTL_DAYS (default 0 = never): the account, its saves and its tokens.
      Accounts from before lastSeen existed get lastSeen = now the first time, so nobody is erased by the upgrade. Returns counts only. */
   async function sweepAccounts(now) {
@@ -433,12 +451,14 @@ function create(store) {
       for (const board of RANK.boards) {
         const score = rankScore(a.u, board);
         if (score <= 0) continue;
-        const top = await readBoard(board), i = top.findIndex(e => e && e.l === a.l);
-        if (i >= 0 && int0(top[i].score) >= score) continue;                             // no change: keep its earlier `updated` time
-        const next = top.filter(e => e && e.l !== a.l);
-        next.push({ l: a.l, name: filterDisplayName(a.u.u), score, t: now });
-        next.sort(rankCompare);
-        await writeBoard(board, next);
+        await withRankLock(board, async () => {
+          const top = await readBoard(board), i = top.findIndex(e => e && e.l === a.l);
+          if (i >= 0 && int0(top[i].score) >= score) return;                             // no change: keep its earlier `updated` time
+          const next = top.filter(e => e && e.l !== a.l);
+          next.push({ l: a.l, name: filterDisplayName(a.u.u), score, t: now });
+          next.sort(rankCompare);
+          await writeBoard(board, next);
+        });
       }
       const board = boardArg(b.board) || 'kos', limit = limitArg(b.limit);
       const top = await readBoard(board);

@@ -74,14 +74,14 @@ function create(store) {
     return out;
   }
   const H = { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'POST, OPTIONS' };
-  const reply = (res, status, obj) => { res.writeHead(status, H); res.end(JSON.stringify(obj)); };
+  const reply = (res, status, obj) => { if (res.writableEnded || res.headersSent) return; res.writeHead(status, H); res.end(JSON.stringify(obj)); };
   // returns true when it handled the request
   function handle(req, res, ip) {
     if ((req.url || '').split('?')[0] !== '/api/event') return false;
     if (req.method === 'OPTIONS') { res.writeHead(204, H); res.end(); return true; }
     if (req.method !== 'POST') { reply(res, 404, { ok: false, err: 'none', msg: 'Not found.' }); return true; }
     let n = 0, over = false; const parts = [];
-    req.on('data', c => { n += c.length; if (n > LIMITS.bodyMax) { over = true; parts.length = 0; return; } if (!over) parts.push(c); });
+    req.on('data', c => { n += c.length; if (n > LIMITS.bodyMax * 4) { req.destroy(); return; } if (n > LIMITS.bodyMax) { over = true; parts.length = 0; return; } if (!over) parts.push(c); });
     req.on('error', () => reply(res, 400, { ok: false, err: 'io', msg: 'Bad request.' }));
     req.on('end', async () => {
       if (over) { reply(res, 413, { ok: false, err: 'big', msg: 'Too big.' }); return; }

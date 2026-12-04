@@ -86,27 +86,42 @@ const ipOf = req => {
   if (mode && h['x-forwarded-for']) { const l = h['x-forwarded-for'].toString().split(',').map(x => x.trim()).filter(Boolean); if (l.length) return l[l.length - 1]; }
   return req.socket.remoteAddress || '?';
 };
+const CONFIG_CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, HEAD, OPTIONS', 'access-control-max-age': '86400' };
+let configCache = null;         // { path, mtime, size, data }
+function serveConfig(req, res) {
+  if (req.method === 'OPTIONS') { res.writeHead(204, CONFIG_CORS); res.end(); return; }
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, Object.assign({ 'content-type': 'application/json', 'cache-control': 'no-store' }, CONFIG_CORS)); res.end(JSON.stringify({ ok: false, err: 'method', msg: 'Method not allowed.' })); return; }
+  const sendCfg = base => {
+    /* tester_unlock: lets the secret code work in a release build (TestFlight). Off unless the file says a real true, or TESTER_UNLOCK=1|true|yes
+       is set in the host's environment (an env value of 0|false|no forces it off). Never anything but a boolean on the wire. */
+    const envT = String(process.env.TESTER_UNLOCK || '').toLowerCase();
+    const out = JSON.stringify(Object.assign({}, base, { tester_unlock: envT ? /^(1|true|yes)$/.test(envT) : base.tester_unlock === true }));
+    res.writeHead(200, Object.assign({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' }, CONFIG_CORS));
+    res.end(req.method === 'HEAD' ? undefined : out);
+  };
+  const fail = e => {
+    console.error('remote config unavailable:', e.message);
+    res.writeHead(503, Object.assign({ 'content-type': 'application/json', 'cache-control': 'no-store' }, CONFIG_CORS));
+    res.end(JSON.stringify({ ok: false, err: 'config', msg: 'Configuration is temporarily unavailable.' }));
+  };
+  fs.stat(REMOTE_CONFIG_PATH, (err, st) => {
+    if (err || !st.isFile()) return fail(err || new Error('config is not a file'));
+    if (configCache && configCache.path === REMOTE_CONFIG_PATH && configCache.mtime === st.mtimeMs && configCache.size === st.size) return sendCfg(configCache.data);
+    fs.readFile(REMOTE_CONFIG_PATH, 'utf8', (e2, raw) => {
+      if (e2) return fail(e2);
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('config is not an object');
+        configCache = { path: REMOTE_CONFIG_PATH, mtime: st.mtimeMs, size: st.size, data: parsed };
+        sendCfg(parsed);
+      } catch (e3) { fail(e3); }
+    });
+  });
+}
 const server = http.createServer((req, res) => {
   let url = '/';
   try { url = decodeURIComponent((req.url || '/').split('?')[0]); } catch (e) { res.writeHead(400); res.end('bad request'); return; }
-  if (url === '/api/config') {
-    try {
-      const parsed = JSON.parse(fs.readFileSync(REMOTE_CONFIG_PATH, 'utf8'));
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('config is not an object');
-      /* tester_unlock: lets the secret code work in a release build (TestFlight). Off unless the file says a real true, or TESTER_UNLOCK=1|true|yes
-         is set in the host's environment (an env value of 0|false|no forces it off). Never anything but a boolean on the wire. */
-      const envT = String(process.env.TESTER_UNLOCK || '').toLowerCase();
-      parsed.tester_unlock = envT ? /^(1|true|yes)$/.test(envT) : parsed.tester_unlock === true;
-      const out = JSON.stringify(parsed);
-      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' });
-      res.end(req.method === 'HEAD' ? undefined : out);
-    } catch (e) {
-      console.error('remote config unavailable:', e.message);
-      res.writeHead(503, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-      res.end(JSON.stringify({ ok: false, err: 'config', msg: 'Configuration is temporarily unavailable.' }));
-    }
-    return;
-  }
+  if (url === '/api/config') { serveConfig(req, res); return; }
   if (events.handle(req, res, ipOf(req))) return;
   if (accounts.handle(req, res, ipOf(req))) return;
   /* Unknown /api/* routes never fall through to the static-file handler: an API client must get JSON, so the Godot app
@@ -189,7 +204,7 @@ function leaveRoom(ws) {
     else {                                                           // somebody is still here: they become the host and everybody re-joins them
       r.clients.delete(next.cid); next.role = 'host'; next.cid = 0; r.host = next; r.info.started = false;
       send(next, { op: 'promoted', id: r.id, pub: r.pub });
-      for (const [cid, c] of r.clients) { send(next, { op: 'peer', cid, ev: 'open' }); send(c, { op: 'rehost', id: r.id }); }
+      for (const [cid, c] of r.clients) { const pe = { op: 'peer', cid, ev: 'open' }; if (c.user) pe.acct = c.user; send(next, pe); send(c, { op: 'rehost', id: r.id }); }
     }
   } else if (ws.role === 'client') {
     r.clients.delete(ws.cid); send(r.host, { op: 'peer', cid: ws.cid, ev: 'close' });
@@ -279,7 +294,7 @@ wss.on('connection', (ws, req) => {
     if (!m || typeof m !== 'object' || typeof m.op !== 'string') return;
     const h = Object.prototype.hasOwnProperty.call(handlers, m.op) ? handlers[m.op] : null;
     if (!h) return;
-    const run = () => { try { const p = h(ws, m); if (p && p.then) ws.authP = p.catch(e => console.error('handler error', m.op, e && e.message)).then(() => { ws.authP = null; }); } catch (e) { console.error('handler error', m.op, e && e.message); } };
+    const run = () => { if (ws.readyState !== 1) return; try { const p = h(ws, m); if (p && p.then) ws.authP = p.catch(e => console.error('handler error', m.op, e && e.message)).then(() => { ws.authP = null; }); } catch (e) { console.error('handler error', m.op, e && e.message); } };
     if (ws.authP) ws.authP.then(run); else run();             // while a log-in check is running, the messages behind it wait their turn
   });
   ws.on('close', () => {

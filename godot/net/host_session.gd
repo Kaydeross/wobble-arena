@@ -902,6 +902,8 @@ func vote_rematch() -> void:
 ## netVote / netRematchCheck: everybody voted -> restart; else restart in 20 s anyway.
 func vote(s: int) -> void:
 	if not started: return
+	var hm := host_match()
+	if hm != null and not hm.over: return        # ignore premature rematch votes while a match is still running
 	rv[s] = true
 	var hs := human_slots()
 	rv_list = rv.keys(); rv_total = hs.size()

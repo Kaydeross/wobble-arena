@@ -15,6 +15,7 @@ jobs:
         with: { node-version: 20 }
       - run: npm ci || npm install
       - run: npm test
+      - run: npm run test:balance-tool
   godot:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -66,6 +67,8 @@ jobs:
       - run: npm run test:godot-quests
         if: matrix.shard == 'rest'
       - run: npm run test:godot-modes
+        if: matrix.shard == 'sim'
+      - run: npm run test:godot-ctf
         if: matrix.shard == 'sim'
       - run: npm run test:godot-whats-new
         if: matrix.shard == 'rest'
@@ -121,6 +124,8 @@ jobs:
         if: matrix.shard == 'rest'
       - run: npm run test:godot-camera
         if: matrix.shard == 'rest'
+      - run: npm run test:godot-camera-fence
+        if: matrix.shard == 'rest'
       - run: npm run test:godot-construction-data
         if: matrix.shard == 'net'
       - run: npm run test:godot-packs-data
@@ -139,6 +144,7 @@ jobs:
         if: matrix.shard == 'rest'
         timeout-minutes: 8
       - run: npm run test:godot-site-map
+        if: matrix.shard == 'net'
       - run: npm run test:godot-pack-maps
         if: matrix.shard == 'net'
       - run: npm run test:godot-pack-models
@@ -164,6 +170,8 @@ jobs:
       - run: npm run test:godot-remote-config
         if: matrix.shard == 'rest'
       - run: npm run test:godot-services
+        if: matrix.shard == 'rest'
+      - run: npm run test:godot-analytics
         if: matrix.shard == 'rest'
       - run: BOTS_MINUTES=2 npm run test:godot-bots
         if: matrix.shard == 'net'

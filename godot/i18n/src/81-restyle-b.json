@@ -34,13 +34,6 @@
     "fr": "Nouveaux modes : Match à mort par équipes, Match à mort, Mort subite et Chaos. Chaos, c'est exactement ce que son nom laisse penser",
     "es": "Nuevos modos: Combate a muerte por equipos, Combate a muerte, Muerte súbita y Caos. Caos es exactamente lo que suena"
   },
-  "New password set. You're signed in as %s.": {
-    "zh_TW": "已設定新密碼，你目前以 %s 登入。",
-    "zh_CN": "已设置新密码，你当前以 %s 登录。",
-    "ja": "新しいパスワードを設定しました。%s としてサインインしています。",
-    "fr": "Nouveau mot de passe enregistré. Tu es connecté en tant que %s.",
-    "es": "Nueva contraseña guardada. Has iniciado sesión como %s."
-  },
   "News": {
     "zh_TW": "最新消息",
     "zh_CN": "最新消息",
@@ -83,13 +76,6 @@
     "fr": "Ouvre ton compte depuis l'écran titre (la pastille en haut)",
     "es": "Abre tu cuenta desde la pantalla de título (la pastilla de arriba)"
   },
-  "Out": {
-    "zh_TW": "出局",
-    "zh_CN": "出局",
-    "ja": "アウト",
-    "fr": "Éliminé",
-    "es": "Fuera"
-  },
   "Patch notes": {
     "zh_TW": "更新說明",
     "zh_CN": "更新说明",
@@ -103,13 +89,6 @@
     "ja": "ウェブ版の友だちと遊ぼう。ブラウザでホストされたルームに参加して、並んで戦おう",
     "fr": "Joue avec tes amis du web : rejoins les salons hébergés dans le navigateur et combats côte à côte",
     "es": "Juega con tus amigos de la web: únete a salas alojadas en el navegador y lucha codo con codo"
-  },
-  "Practice · %d K.O.s": {
-    "zh_TW": "練習 · %d 擊倒",
-    "zh_CN": "练习 · %d 击倒",
-    "ja": "練習 · KO %d",
-    "fr": "Entraînement · %d K.O.",
-    "es": "Práctica · %d K.O."
   },
   "Replay · tap to skip": {
     "zh_TW": "重播 · 點一下跳過",
@@ -251,13 +230,6 @@
     "fr": "La Garde-robe n'affiche que ce que tu possèdes. Le reste est dans la Boutique, avec un nouvel onglet Classe",
     "es": "El Armario solo muestra lo que tienes. Lo demás está en la Tienda, con una nueva pestaña de Clase"
   },
-  "The arena is growing! Room to wobble": {
-    "zh_TW": "競技場正在變大！搖擺空間更多了",
-    "zh_CN": "竞技场正在变大！摇摆空间更多了",
-    "ja": "アリーナが広がる！ゆれる余裕がたっぷり",
-    "fr": "L'arène s'agrandit ! De la place pour vaciller",
-    "es": "¡La arena crece! Espacio para tambalearse"
-  },
   "The big wobble update": {
     "zh_TW": "大晃動更新",
     "zh_CN": "大晃动更新",
@@ -271,13 +243,6 @@
     "ja": "初のアプリ版！すべてのアリーナ、すべての武器、そこに住むボットたちもウェブ版から引っ越してきました",
     "fr": "La toute première version app ! Toutes les arènes, toutes les armes et les bots qui y vivent ont suivi depuis la version web",
     "es": "¡La primera versión para la app! Todas las arenas, todas las armas y los bots que viven en ellas llegaron desde la versión web"
-  },
-  "The game server at %s didn't answer. Check the address and that the server is running.": {
-    "zh_TW": "位於 %s 的遊戲伺服器沒有回應。請檢查位址，並確認伺服器正在執行。",
-    "zh_CN": "位于 %s 的游戏服务器没有响应。请检查地址，并确认服务器正在运行。",
-    "ja": "%s のゲームサーバーから応答がありません。アドレスとサーバーが起動しているかご確認ください。",
-    "fr": "Le serveur de jeu à %s n'a pas répondu. Vérifie l'adresse et que le serveur est lancé.",
-    "es": "El servidor de juego en %s no respondió. Revisa la dirección y que el servidor esté en marcha."
   },
   "The game server didn't answer. Try again in a moment.": {
     "zh_TW": "遊戲伺服器沒有回應，請稍後再試一次。",
@@ -376,13 +341,6 @@
     "ja": "職人：ハンマー、電線、送風機",
     "fr": "Artisans : marteaux, fil électrique et souffleurs",
     "es": "Operarios: martillos, cable y sopladores"
-  },
-  "Trapped in a net! Wriggle!": {
-    "zh_TW": "被網住了！扭來扭去！",
-    "zh_CN": "被网住了！扭来扭去！",
-    "ja": "網にかかった！じたばた！",
-    "fr": "Prisonnier du filet ! Gigote !",
-    "es": "¡Atrapado en la red! ¡Retuércete!"
   },
   "Two cliffs, two narrow bridges and a small island in the chasm between them. A long, thin arena that fits a phone screen. Hold the bridges, or bounce across.": {
     "zh_TW": "兩側懸崖、兩座窄橋，以及峽谷中間的一座小島。細長的競技場正好放進手機螢幕。守住橋，或彈跳過去。",
@@ -531,20 +489,6 @@
     "fr": "Ton code de récupération. Note-le ou copie-le en lieu sûr : si tu oublies ton mot de passe, c'est le seul moyen de revenir. Il n'est affiché qu'une fois.",
     "es": "Tu código de recuperación. Anótalo o cópialo en un lugar seguro: si olvidas tu contraseña, es la única forma de volver a entrar. Solo se muestra una vez."
   },
-  "Easy there! That's a lot of blocks (%d max)": {
-    "zh_TW": "慢慢來！方塊數量太多了（最多 %d 個）",
-    "zh_CN": "慢慢来！方块数量太多了（最多 %d 个）",
-    "ja": "ちょっと待って！ブロックが多すぎ（最大 %d 個）",
-    "fr": "Doucement ! C'est beaucoup de blocs (%d max)",
-    "es": "¡Tranquilo! Son muchos bloques (máx. %d)"
-  },
-  "Blocks %d / %d · %d×%d, %d high": {
-    "zh_TW": "方塊 %d / %d · %d×%d，高 %d",
-    "zh_CN": "方块 %d / %d · %d×%d，高 %d",
-    "ja": "ブロック %d / %d · %d×%d、高さ %d",
-    "fr": "Blocs %d / %d · %d×%d, %d de haut",
-    "es": "Bloques %d / %d · %d×%d, %d de alto"
-  },
   "Play streak: %d day. First win of the day pays a bonus. Roll on!": {
     "zh_TW": "連續遊玩：%d 天。每天第一場勝利有獎勵。繼續衝！",
     "zh_CN": "连续游玩：%d 天。每天第一场胜利有奖励。继续冲！",
@@ -565,13 +509,6 @@
     "ja": "試合 +40",
     "fr": "partie +40",
     "es": "partida +40"
-  },
-  "Secret class unlocked: %s! Pick it in the Walldrobe. Shh, it's a secret": {
-    "zh_TW": "解鎖隱藏職業：%s！到衣櫥裡選它吧。噓，這是秘密",
-    "zh_CN": "解锁隐藏职业：%s！到衣橱里选它吧。嘘，这是秘密",
-    "ja": "隠しクラス解放：%s！ワードローブで選ぼう。ナイショだよ",
-    "fr": "Classe secrète débloquée : %s ! Choisis-la dans la Garde-robe. Chut, c'est un secret",
-    "es": "¡Clase secreta desbloqueada: %s! Elígela en el Armario. Shh, es un secreto"
   },
   "%s · %d K.O.s · %d deaths": {
     "zh_TW": "%s · 擊倒 %d · 死亡 %d",
