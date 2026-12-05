@@ -76,3 +76,17 @@ Evaluation on 80 matches (30 s each):
 | heuristic | -0.25 | 88.9 | 0.14 | 0.47 | 0.41 |
 
 Verdict: NOT GOOD. The policy takes more ringouts and deals less damage than the heuristic. It is not wired in; the heuristic stays. Next ideas: a larger network or PPO instead of ES, a reward focused on staying on the stage, or training the whole decision, not just chase positioning.
+
+## PPO run (colab/wobbler_ppo.py)
+
+Gaussian policy on the imitation start, separate value net, GAE, clip 0.2, 24 matches per iteration, 120 iterations (about 22 s each), survival reward (death -1.5, fall -2, edge -0.04).
+Training return crept from about -1 to between 0 and 0.5, but it is noisy.
+
+Same 80-match test:
+
+| | reward | damage | kos | deaths | ringouts |
+|---|---|---|---|---|---|
+| PPO policy | -0.26 | 74.0 | 0.19 | 0.49 | 0.39 |
+| heuristic | -0.25 | 88.9 | 0.14 | 0.47 | 0.41 |
+
+Verdict: parity, not a win (much better than ES, which scored -0.60). Not wired in. Chase positioning alone seems to have little headroom over the heuristic; the next gain probably needs the policy to control more than chase (attack timing, retreat, ability use).
