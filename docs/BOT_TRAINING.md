@@ -62,3 +62,17 @@ Next things to try, in order: (1) 50x more matches per generation and many more 
 - `npm run test:godot-policy` (new, in CI) runs `policy_test.gd` and a smoke test of the step server.
 
 **After 8 generations of ES from the warm start** (4 cores, about 14 minutes: pairs 8, 6 matches per candidate, sigma 0.03), same 80 fresh matches: reward -0.28 vs -0.25 for the heuristic, K.O.s 0.19 vs 0.14, deaths 0.35 vs 0.47, ring-outs 0.30 vs 0.41, damage dealt 65 vs 89, ahead on K.O.s minus deaths in 29 of 80. The policy plays more safely (fewer deaths and ring-outs) and fights less. That is a hint, not a win: the differences are within what 80 matches can show, and reward is level. It needs the long Colab run (`colab/train_bot.ipynb`) and a larger evaluation before anyone trusts it. CI on PR 181: all checks green, including `test:godot-policy`.
+
+## Long run (40 ES generations from the imitation start)
+
+Run in a cloud container: 8 pairs, 6 matches per candidate, sigma 0.03, lr 0.01, about 65 s per generation.
+Mean reward stayed around -0.4 to -0.8 with no upward trend. Best-of-generation was noise.
+
+Evaluation on 80 matches (30 s each):
+
+| | reward | damage | kos | deaths | ringouts |
+|---|---|---|---|---|---|
+| policy | -0.60 | 79.6 | 0.23 | 0.55 | 0.54 |
+| heuristic | -0.25 | 88.9 | 0.14 | 0.47 | 0.41 |
+
+Verdict: NOT GOOD. The policy takes more ringouts and deals less damage than the heuristic. It is not wired in; the heuristic stays. Next ideas: a larger network or PPO instead of ES, a reward focused on staying on the stage, or training the whole decision, not just chase positioning.
