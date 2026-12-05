@@ -2,6 +2,14 @@
  "_note": "Patch notes for the What's new card (ui/whats_new.gd), newest first. `version` matches application/config/version in project.godot: the card opens by itself once when the newest version here is one the player hasn't seen. Voice and rules: docs/WRITING.md. Short lines, no trailing full stop, one silly beat at most.",
  "entries": [
   {
+   "version": "0.7.0",
+   "title": "Hard bots wise up",
+   "notes": [
+    "Hard bots pick their moment: when to swing, when to kick, when to back off",
+    "They also fall off the stage a lot less, rude of them"
+   ]
+  },
+  {
    "version": "0.6.0",
    "title": "Smash it up, fair and square",
    "notes": [

@@ -61,6 +61,19 @@ const BOT_FIRE := {
 const BOT_FIRE_DEFAULT := {"aim": "chest", "min": 0.0, "cr": [0.1, 0.6]}
 
 var d: Dictionary                ## DIFFS[cfg.diff] (shared/difficulties.json)
+## Opt-in learned bot movement + attack timing (docs/BOT_TRAINING.md). Null (the default) = every bot plays exactly as before.
+## Set to PolicyMove.load_file("res://ai/bot_policy.json") before a match to give all MatchSim bots the trained policy.
+static var smart_policy: Variant = null
+static var _hard_policy: Variant = null
+static var _hard_tried := false
+## The shipped policy, used by hard-difficulty bots where the balance overlay is active (docs/BOT_TRAINING.md). Null if the file is missing or invalid.
+static func hard_policy() -> Variant:
+	if not _hard_tried:
+		_hard_tried = true
+		_hard_policy = PolicyMove.load_file("res://ai/bot_policy.json")
+	return _hard_policy
+var pol_mult: Array = [1.0, 1.0]   ## attack-rate multipliers from a 5-output move_policy: [melee, kick]
+var move_policy: Variant = null   ## optional learned movement (PolicyMove / tests' ExternalMove): replaces the chase positioning only; null = the web game's behaviour
 var diff := "normal"
 var squat := false
 var target: FighterState = null
@@ -168,6 +181,7 @@ func think(b: FighterState, sim: MatchSim, dt: float) -> void:
 	var ranged := brawl and b.slot >= 0 and (wt == "gun" or Weapons.LAUNCH.has(wt))
 	if not ranged or wt != "bow": b.draw = 0.0; b.nocked = false
 	jump_t -= dt; escape_t -= dt; give_t -= dt
+	pol_mult = [1.0, 1.0]
 	if brawl:                                      # re-pick a target a few times a second (a bit later on easy)
 		think_t -= dt
 		if think_t <= 0.0 or (target != null and target.dead):
@@ -249,6 +263,11 @@ func think(b: FighterState, sim: MatchSim, dt: float) -> void:
 			elif dist > pref: wish = [dx * id, dz * id]
 			else: wish = [0.0, 0.0]
 			b.face_yaw = to_yaw
+			if move_policy != null:                      # Godot-only, off by default (docs/BOT_TRAINING.md)
+				var pm: Dictionary = move_policy.decide(b, sim, wish)
+				wish = pm["wish"]
+				if pm.has("melee"): pol_mult = [float(pm["melee"]), float(pm["kick"])]
+				if bool(pm["jump"]) and p.grounded and jump_t <= 0.0: p.want_jump = true; jump_t = 1.0
 			if dj and p.grounded and jump_t <= 0.0 and dist > 3.0 and rng.next() < dt * dj * 2.0:    # harder bots hop around
 				p.want_jump = true; jump_t = rng.range_f(1.2, 3)
 		elif wander != null:
@@ -397,9 +416,9 @@ func think(b: FighterState, sim: MatchSim, dt: float) -> void:
 	if not busy and b.kick_t < 0.0 and b.swing < 0.0 and b.rubble == 0 and tg and not tg.dead and dist < 2.4:
 		var kk := float(d.get("kick", 1))
 		var atk2 := float(d.get("atk", 1))
-		if brawl and b.kick_cool <= 0.0 and rng.next() < dt * 1.2 * kk:
+		if brawl and b.kick_cool <= 0.0 and rng.next() < dt * 1.2 * kk * float(pol_mult[1]):
 			b.face_yaw = to_yaw; combat.start_kick(b, to_yaw); b.kick_cool = rng.range_f(2.5, 5) / kk
-		elif brawl and b.cool <= 0.0 and rng.next() < dt * 1.6 * atk2:
+		elif brawl and b.cool <= 0.0 and rng.next() < dt * 1.6 * atk2 * float(pol_mult[0]):
 			if b.slot >= 0 and wt == "melee":
 				combat.melee_begin(b, b.weapon, to_yaw); b.set_ammo(b.get_ammo() - 1); b.cool = rng.range_f(1.0, 2.0) / atk2
 			elif b.slot >= 0:

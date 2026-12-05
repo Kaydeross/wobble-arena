@@ -5,7 +5,7 @@
 <br />
 
 [![iOS beta on TestFlight](https://img.shields.io/badge/iOS_beta-TestFlight-0D96F6?style=for-the-badge&logo=apple&logoColor=white)](https://testflight.apple.com/v1/app/6833812750)
-![Version 0.5.0](https://img.shields.io/badge/version-0.6.0-FFCF4D?style=for-the-badge)
+![Version 0.7.0](https://img.shields.io/badge/version-0.7.0-FFCF4D?style=for-the-badge)
 ![Godot 4.8 beta](https://img.shields.io/badge/Godot-4.8_beta-478CBF?style=for-the-badge&logo=godotengine&logoColor=white)
 ![iOS, Android, macOS, Windows, Web](https://img.shields.io/badge/iOS_·_Android_·_macOS_·_Windows_·_Web-17323A?style=for-the-badge)
 
@@ -21,6 +21,14 @@ Play offline against computer players, open a room and play online with friends 
   <img src="docs/readme/match.jpg" alt="A Classic match on Sunny Arena, with the health bar, weapon slots and radar" width="100%" />
   <em>A Classic match on Sunny Arena: crates drop from the sky, and whoever grabs the weapon first gets the swing.</em>
 </div>
+
+## What's new in 0.7.0
+
+Smarter bots, more music:
+
+- Hard bots now think for themselves: they pick when to swing, kick and back off, and fall off the stage less
+- Eight new Flow-made music tracks are in the project, not playing yet
+- Training tools for the bot brain (Colab notebook, PPO trainer)
 
 ## What's new in 0.6.0
 
