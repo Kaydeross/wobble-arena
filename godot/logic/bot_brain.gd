@@ -61,6 +61,7 @@ const BOT_FIRE := {
 const BOT_FIRE_DEFAULT := {"aim": "chest", "min": 0.0, "cr": [0.1, 0.6]}
 
 var d: Dictionary                ## DIFFS[cfg.diff] (shared/difficulties.json)
+var move_policy: Variant = null   ## optional learned movement (PolicyMove / tests' ExternalMove): replaces the chase positioning only; null = the web game's behaviour
 var diff := "normal"
 var squat := false
 var target: FighterState = null
@@ -249,6 +250,10 @@ func think(b: FighterState, sim: MatchSim, dt: float) -> void:
 			elif dist > pref: wish = [dx * id, dz * id]
 			else: wish = [0.0, 0.0]
 			b.face_yaw = to_yaw
+			if move_policy != null:                      # Godot-only, off by default (docs/BOT_TRAINING.md)
+				var pm: Dictionary = move_policy.decide(b, sim, wish)
+				wish = pm["wish"]
+				if bool(pm["jump"]) and p.grounded and jump_t <= 0.0: p.want_jump = true; jump_t = 1.0
 			if dj and p.grounded and jump_t <= 0.0 and dist > 3.0 and rng.next() < dt * dj * 2.0:    # harder bots hop around
 				p.want_jump = true; jump_t = rng.range_f(1.2, 3)
 		elif wander != null:

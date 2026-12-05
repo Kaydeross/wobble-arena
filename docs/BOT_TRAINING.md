@@ -1,6 +1,6 @@
 # Bot training with Colab (0.7.0, milestone G0)
 
-Status: plan and findings only. No game code changed. Written 2026-12-05 from `main` at `ddff155`.
+Status: G0 findings and the G1 plumbing. Written 2026-12-05 from `main` at `ddff155`.
 
 ## What G0 found
 
@@ -29,3 +29,20 @@ Train against **headless Godot**, on the Colab Linux machine, through a persiste
 - How many sim ticks per second of wall time does one headless match reach on a Colab CPU? This decides how many matches the free compute units allow. Measure with the balance runner first (notebook `colab/balance_sweep.ipynb`).
 - Is `MatchSim` safe to reset in-process, or does it need a fresh scene per episode? If not, fall back to one process per episode.
 - Pack weapons and online parity: policies must be deterministic (seed noise from the match seed) or bots must run on the host only.
+
+## G1 as built (tested on Linux, Godot 4.8 beta 4)
+
+- `godot/logic/policy_net.gd`: reads `policy.json` (version 1) and runs the MLP in plain GDScript. Refuses a wrong version, sizes or layer chain.
+- `godot/logic/policy_obs.gd`: observation v1, 37 floats (layout documented in the file).
+- `godot/logic/policy_move.gd`: a movement policy for `BotBrain` (`brain.move_policy`). It replaces **only the chase positioning** (approach, back off, strafe, hop). Crates, flags, wandering, the edge guard, the stuck watchdog and all attacks stay heuristic. No net or a bad net means the heuristic wish is used unchanged. Actions v1: `[wx, wz, jump]`.
+- `godot/logic/bot_brain.gd`: one new field, `move_policy` (null by default) and a 5-line hook in the chase branch. With null it behaves as before: `npm run test:godot-bots` parity still passes (worst error 5.8e-15).
+- `godot/tests/rl_server.gd`: persistent step server (protocol in the file header). In-process `reset` works.
+- `godot/tests/policy_test.gd`: net maths, refusals, observation size and finiteness, a 5 s match with a policy attached.
+
+Measured here (one Linux CPU process): reset about 2.8 s the first time, then **about 210 decisions per second** at 6 sim ticks per decision (20 decisions per game second), with 5 fighters and 2 controlled seats. A 60 s episode is about 6 s of wall time. So 1M decisions is roughly 80 minutes on one core; run several processes in parallel.
+
+Not done: attack actions (attacks are still heuristic, policy v2), rewards beyond damage, K.O. and falls, any training run.
+
+Run the checks:
+- `godot --headless --path godot --script res://tests/policy_test.gd -- --no-save`
+- the server smoke test is the Python snippet in `colab/train_bot.ipynb`.
