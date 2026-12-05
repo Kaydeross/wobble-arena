@@ -64,6 +64,14 @@ var d: Dictionary                ## DIFFS[cfg.diff] (shared/difficulties.json)
 ## Opt-in learned bot movement + attack timing (docs/BOT_TRAINING.md). Null (the default) = every bot plays exactly as before.
 ## Set to PolicyMove.load_file("res://ai/bot_policy.json") before a match to give all MatchSim bots the trained policy.
 static var smart_policy: Variant = null
+static var _hard_policy: Variant = null
+static var _hard_tried := false
+## The shipped policy, used by hard-difficulty bots where the balance overlay is active (docs/BOT_TRAINING.md). Null if the file is missing or invalid.
+static func hard_policy() -> Variant:
+	if not _hard_tried:
+		_hard_tried = true
+		_hard_policy = PolicyMove.load_file("res://ai/bot_policy.json")
+	return _hard_policy
 var pol_mult: Array = [1.0, 1.0]   ## attack-rate multipliers from a 5-output move_policy: [melee, kick]
 var move_policy: Variant = null   ## optional learned movement (PolicyMove / tests' ExternalMove): replaces the chase positioning only; null = the web game's behaviour
 var diff := "normal"

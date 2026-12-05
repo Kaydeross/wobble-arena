@@ -112,3 +112,20 @@ were tested, and only the arena with 4 bots, so this is a win on the training se
 Shipped as `godot/ai/bot_policy.json`, OFF by default: `BotBrain.smart_policy` is null unless something sets it
 (`PolicyMove.load_file("res://ai/bot_policy.json")`). Not enabled in any mode. Open before turning it on: test other maps and
 difficulties, and check online play (all peers must load the identical file).
+
+### Enabled on hard difficulty (offline overlay path only)
+
+`MatchSim` gives `res://ai/bot_policy.json` to every bot when the difficulty is `hard`, the mode is a brawl and `Combat.tuning_active()`
+(offline, or online with net_zones; the parity paths never see it). Other difficulties are unchanged. `ai/*.json` is in the export filter.
+
+Extra checks with the shipped policy against plain heuristic bots (60 matches each, 30 s, same seeds for both sides):
+
+| map / difficulty | policy reward | heuristic reward | policy damage | heuristic damage |
+|---|---|---|---|---|
+| arena hard | 0.50 | -0.17 | 166.6 | 162.8 |
+| rooftops hard | 0.88 | 0.70 | 130.9 | 110.6 |
+| temple hard | 0.66 | 0.51 | 100.4 | 92.0 |
+| rooftops normal | 1.16 | 0.88 | 89.6 | 83.3 |
+| temple normal | 0.89 | 0.39 | 73.5 | 62.9 |
+
+Ahead on reward in all five. Not yet checked: easy and insane, classes other than the default, modes other than the default brawl, online play.

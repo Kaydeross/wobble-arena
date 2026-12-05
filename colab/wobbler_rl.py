@@ -78,6 +78,7 @@ class Env:
         self.p.terminate()
 
 _env = None
+EVAL_DIFF = "normal"   # --diff; workers are forked after it is set
 def _worker_env(godot):
     global _env
     if _env is None: _env = Env(godot)
@@ -87,7 +88,7 @@ def episode(godot, theta, seed, seconds, bots=4, mapname="arena", repeat=6, base
     """Play one match. theta=None or baseline=True: seat 0 is only watched (plain heuristic). Returns (reward, kos_minus_deaths info)."""
     env = _worker_env(godot)
     layers = unpack(theta) if theta is not None and not baseline else None
-    cmd = {"cmd": "reset", "seed": int(seed), "map": mapname, "bots": bots, "seconds": seconds}
+    cmd = {"cmd": "reset", "seed": int(seed), "map": mapname, "bots": bots, "seconds": seconds, "diff": EVAL_DIFF}
     if layers is None: cmd.update({"controlled": [], "watch": [0]})
     else: cmd.update({"controlled": [0]})
     r = env.call(cmd)
@@ -192,8 +193,8 @@ def evaluate(a):
     theta = load_theta(a.eval)
     seeds = [a.eval_base + k for k in range(a.episodes)]
     with Pool(a.jobs) as pool:
-        pol = np.array(pool.map(_job_stats, [(a.godot, theta, s, a.seconds) for s in seeds], chunksize=1))
-        base = np.array(pool.map(_job_stats, [(a.godot, None, s, a.seconds, 4, "arena", 6, True) for s in seeds], chunksize=1))
+        pol = np.array(pool.map(_job_stats, [(a.godot, theta, s, a.seconds, 4, a.map) for s in seeds], chunksize=1))
+        base = np.array(pool.map(_job_stats, [(a.godot, None, s, a.seconds, 4, a.map, 6, True) for s in seeds], chunksize=1))
     names = ["reward", "damage", "kos", "deaths", "ringouts"]
     out = {"episodes": a.episodes, "seconds": a.seconds,
            "policy": {n: round(float(pol[:, i].mean()), 2) for i, n in enumerate(names)},
@@ -212,6 +213,7 @@ if __name__ == "__main__":
     ap.add_argument("--bc", type=int, default=0, help="imitation warm start: matches of heuristic play to learn from")
     ap.add_argument("--bc-epochs", type=int, default=60, dest="bc_epochs")
     ap.add_argument("--init", default="", help="start from this policy.json instead of random weights")
-    ap.add_argument("--eval", default=""); ap.add_argument("--eval-base", type=int, default=90000, dest="eval_base"); ap.add_argument("--episodes", type=int, default=12)
+    ap.add_argument("--eval", default=""); ap.add_argument("--map", default="arena"); ap.add_argument("--diff", default="normal"); ap.add_argument("--eval-base", type=int, default=90000, dest="eval_base"); ap.add_argument("--episodes", type=int, default=12)
     a = ap.parse_args()
+    EVAL_DIFF = a.diff
     evaluate(a) if a.eval else train(a)
