@@ -13,6 +13,7 @@
     "i18n:scan-web": "node tools/i18n.js --scan --web",
     "test:godot-audio": "node tools/test-audio.js",
     "test:godot-music": "node tools/test-music.js",
+    "test:godot-policy": "node tools/test-policy.js",
     "sfx": "node tools/render-sfx.js",
     "music": "node tools/render-music.js",
     "test:browser": "node tools/test-browser.js",

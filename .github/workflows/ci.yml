@@ -64,6 +64,8 @@ jobs:
         if: matrix.shard == 'net'
       - run: npm run test:godot-music
         if: matrix.shard == 'rest'
+      - run: npm run test:godot-policy
+        if: matrix.shard == 'rest'
       - run: npm run test:godot-quests
         if: matrix.shard == 'rest'
       - run: npm run test:godot-modes
