@@ -3,8 +3,8 @@
  "featured": ["classic", "chaos", "sudden", "ctf"],
  "sections": [
   {"name": "Classic", "modes": ["classic", "melee", "guns", "ninja", "explosive", "gungame", "deathmatch", "sudden"]},
-  {"name": "Team", "modes": ["duel", "t2", "t3", "t4", "tdm", "chaos", "ctf"]},
-  {"name": "Special", "modes": ["mega", "giant", "lowg", "construction", "practice", "sandbox"]},
+  {"name": "Team", "modes": ["duel", "t2", "t3", "t4", "tdm", "chaos", "ctf", "kothteam"]},
+  {"name": "Special", "modes": ["koth", "mega", "giant", "lowg", "construction", "practice", "sandbox"]},
   {"name": "Packs", "modes": ["kitchen", "xmas", "australia"]}
  ],
  "modes": {
@@ -23,6 +23,8 @@
   "tdm": {"short": "Two teams. First to 30 K.O.s", "col": "#ff8f6f", "icon": "tdm"},
   "chaos": {"short": "5 vs 5 with random events", "col": "#ff6fd0", "icon": "burst"},
   "ctf": {"short": "Hold the flag for 30 seconds to win", "col": "#ffcf5a", "icon": "flag"},
+  "koth": {"short": "Hold the moving zone alone. First to 60", "col": "#ffcf5a", "icon": "target"},
+  "kothteam": {"short": "Two teams fight over a moving zone", "col": "#6fb7ff", "icon": "target"},
   "mega": {"short": "Double damage, 3 lives, shrinking arena", "col": "#ff9a4d", "icon": "burst"},
   "giant": {"short": "Weapons are double size. Huge hits", "col": "#7be0a6", "icon": "giant"},
   "lowg": {"short": "Super low gravity. Float and soar", "col": "#b49bff", "icon": "moon"},

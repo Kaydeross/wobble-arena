@@ -113,6 +113,7 @@ var _rubble_view: RubbleView = null  ## throwable rubble chunks (docs/DAMAGE.md;
 var _dyn_tiles: Array = []         ## MeshInstance3D per sim.dyn.tiles entry (same order)
 var _dyn_blocks: Array = []        ## MeshInstance3D per sim.dyn.drift entry
 var _dyn_riders: Array = []        ## {node, y0, ti}: small floor decor riding a tile
+var _koth_view: KothView = null     ## King of the Hill: the zone ring (world/koth_view.gd)
 var _ctf_view: CtfView = null      ## Capture the Flag: the flag on its stand / on the carrier's back (world/ctf_view.gd)
 var _mode_l: Label                 ## the mode line (lives, ladder rung, arena size, dashes, chaos event)
 var _team_board: TeamBoard         ## team modes: coloured chips with each team's score and a YOU tag on yours
@@ -348,6 +349,7 @@ func load_map(id: String) -> void:
 	if _kc_l: _kc_l.visible = false
 	_build_shrink_view()
 	_build_ctf_view()
+	_build_koth_view()
 	if sim.rubble != null:                 # throwable rubble (docs/DAMAGE.md): one mesh per logical chunk
 		_rubble_view = RubbleView.new()
 		map_node.add_child(_rubble_view)
@@ -412,6 +414,15 @@ func _build_ctf_view() -> void:
 	_ctf_view.name = "CtfView"
 	add_child(_ctf_view)
 	_ctf_view.bind(sim.combat.rules.ctf)
+
+## King of the Hill: the zone ring (nothing in other modes).
+func _build_koth_view() -> void:
+	if _koth_view != null: _koth_view.queue_free(); _koth_view = null
+	if sim.combat.rules.koth == null: return
+	_koth_view = KothView.new()
+	_koth_view.name = "KothView"
+	add_child(_koth_view)
+	_koth_view.bind(sim.combat.rules.koth)
 
 ## Build mode on: the palette (BuildHud, last in UI so it sees touches first). Off: back to the normal HUD panels.
 func _setup_build() -> void:
@@ -596,6 +607,7 @@ func present(dt: float) -> void:
 	_update_dyn_views()
 	_update_shrink_view()
 	if _ctf_view != null: _ctf_view.update(dt)
+	if _koth_view != null: _koth_view.update(dt)
 	if _rubble_view != null and is_instance_valid(_rubble_view): _rubble_view.update_view()
 	if not frozen: proj_views.update(dt)
 	if fx:
@@ -1135,7 +1147,7 @@ func _update_mode_ui(delta: float) -> void:
 	if sim == null or _mode_l == null: return
 	var vs := get_viewport().get_visible_rect().size
 	var ins := SafeArea.insets(get_viewport())
-	var board := session == null and sim.combat.teams > 0 and spectating == null and sim.combat.rules.ctf == null   # Capture the Flag: the flag line stands in for the score
+	var board := session == null and sim.combat.teams > 0 and spectating == null and sim.combat.rules.ctf == null and sim.combat.rules.koth == null   # Capture the Flag / King of the Hill: the mode line stands in for the score
 	var t := sim.combat.rules.hud_text(sim.player, not board) if session == null else ""
 	if _mode_l.text != t: _mode_l.text = t
 	_mode_l.visible = t != ""

@@ -224,7 +224,7 @@ func setup(p_map_id: String, p_map: Dictionary, map_ladders: Array, map_pads: Ar
 		if combat.mode_id == "ninja": looks[b]["skin"] = "shadow"     # dressBots
 	if combat.mode_id == "construction": _dress_tradies(bots)
 	combat.rules.setup_shrink(map_id, map, solids)
-	combat.rules.ctf_setup(map, solids, ring_out_y)   # Capture the Flag: the stand
+	combat.rules.ctf_setup(map, solids, ring_out_y)   # Capture the Flag: the stand (King of the Hill: the first zone)
 
 # ============================== random starting spot ==============================
 

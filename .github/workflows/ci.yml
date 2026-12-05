@@ -70,6 +70,8 @@ jobs:
         if: matrix.shard == 'sim'
       - run: npm run test:godot-ctf
         if: matrix.shard == 'sim'
+      - run: npm run test:godot-koth
+        if: matrix.shard == 'sim'
       - run: npm run test:godot-whats-new
         if: matrix.shard == 'rest'
       - run: npm run test:godot-flow

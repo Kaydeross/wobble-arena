@@ -870,7 +870,7 @@ func try_parry(v: FighterState, attacker: FighterState) -> bool:
 ## Every branch is gated on `carry_active()` — the balance overlay PLUS a team mode or a two-seat Arcade run — so the web
 ## numbers, the JS parity paths and online without `net_zones` are untouched, and nothing here draws a random number.
 
-const CARRY_MODES := ["t2", "t3", "t4", "tdm", "ctf"]   ## the TEAM modes that get the Fastball Special (Chaos/duel: no)
+const CARRY_MODES := ["t2", "t3", "t4", "tdm", "ctf", "kothteam"]   ## the TEAM modes that get the Fastball Special (Chaos/duel: no)
 const CARRY_RANGE := 1.4           ## m: how close a liftable teammate must be (feet distance)
 const CARRY_SPEED_MUL := 0.85      ## the carrier walks at this share of its walk speed while hoisting a teammate
 const CARRY_HOLD_HEIGHT := 2.3     ## m above the carrier's feet where the hoisted body is pinned (overhead)

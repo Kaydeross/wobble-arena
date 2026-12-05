@@ -59,6 +59,7 @@
     "test:godot-result-card": "node tools/test-result-card.js",
     "test:godot-modes": "node tools/test-modes.js",
     "test:godot-ctf": "node tools/test-ctf.js",
+    "test:godot-koth": "node tools/test-koth.js",
     "test:godot-sandbox": "node tools/test-sandbox.js",
     "test:godot-damage": "node tools/test-damage.js",
     "test:godot-skills": "node tools/test-skills.js",

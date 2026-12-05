@@ -4675,6 +4675,27 @@
   "fr": "Armes à feu uniquement",
   "es": "Solo armas de fuego"
  },
+ "HILL  Blue %d  Red %d /%d": {
+  "zh_TW": "山丘  藍 %d  紅 %d /%d",
+  "zh_CN": "山丘  蓝 %d  红 %d /%d",
+  "ja": "ゾーン  青 %d  赤 %d /%d",
+  "fr": "COLLINE  Bleu %d  Rouge %d /%d",
+  "es": "COLINA  Azul %d  Rojo %d /%d"
+ },
+ "HILL  Red %d  Blue %d /%d": {
+  "zh_TW": "山丘  紅 %d  藍 %d /%d",
+  "zh_CN": "山丘  红 %d  蓝 %d /%d",
+  "ja": "ゾーン  赤 %d  青 %d /%d",
+  "fr": "COLLINE  Rouge %d  Bleu %d /%d",
+  "es": "COLINA  Rojo %d  Azul %d /%d"
+ },
+ "HILL  You %d  Best %d /%d": {
+  "zh_TW": "山丘  你 %d  最高 %d /%d",
+  "zh_CN": "山丘  你 %d  最高 %d /%d",
+  "ja": "ゾーン  自分 %d  最高 %d /%d",
+  "fr": "COLLINE  Toi %d  Meilleur %d /%d",
+  "es": "COLINA  Tú %d  Mejor %d /%d"
+ },
  "HOST CHANGED": {
   "zh_TW": "房主已更換",
   "zh_CN": "房主已更换",
@@ -4800,6 +4821,13 @@
   "ja": "旗を持った時間が最長",
   "fr": "A gardé le drapeau le plus longtemps",
   "es": "Sostuvo la bandera más tiempo"
+ },
+ "Held the hill for 60 points": {
+  "zh_TW": "在山丘上拿滿 60 分",
+  "zh_CN": "在山丘上拿满 60 分",
+  "ja": "ゾーンで60点を獲得",
+  "fr": "60 points sur la colline",
+  "es": "60 puntos en la colina"
  },
  "Hello, wobblers": {
   "zh_TW": "哈囉，搖搖人們",
@@ -4954,6 +4982,13 @@
   "ja": "旗を30秒持てば勝ち",
   "fr": "Garde le drapeau 30 secondes pour gagner",
   "es": "Sujeta la bandera 30 segundos para ganar"
+ },
+ "Hold the moving zone alone. First to 60": {
+  "zh_TW": "獨自守住移動圈。先到 60 分",
+  "zh_CN": "独自守住移动圈。先到 60 分",
+  "ja": "動くゾーンをひとりで守れ。先に60点",
+  "fr": "Tiens la zone mobile seul. Premier à 60",
+  "es": "Domina la zona móvil. Primero en llegar a 60"
  },
  "Hoodie": {
   "zh_TW": "連帽衫",
@@ -5332,6 +5367,20 @@
   "ja": "キッズモード",
   "fr": "Mode enfants",
   "es": "Modo infantil"
+ },
+ "King of the Hill": {
+  "zh_TW": "山丘之王",
+  "zh_CN": "山丘之王",
+  "ja": "キング・オブ・ザ・ヒル",
+  "fr": "Roi de la colline",
+  "es": "Rey de la colina"
+ },
+ "King of the Hill (Teams)": {
+  "zh_TW": "山丘之王（團隊）",
+  "zh_CN": "山丘之王（团队）",
+  "ja": "キング・オブ・ザ・ヒル（チーム）",
+  "fr": "Roi de la colline (équipes)",
+  "es": "Rey de la colina (equipos)"
  },
  "Kitchen": {
   "zh_TW": "廚房",
@@ -5977,6 +6026,13 @@
   "fr": "Le plus de K.O. quand le temps est écoulé",
   "es": "Más K.O. cuando se acaba el tiempo"
  },
+ "Most hill points when the clock ran out": {
+  "zh_TW": "時間到時山丘得分最高",
+  "zh_CN": "时间到时山丘得分最高",
+  "ja": "時間切れでゾーンの得点が最多",
+  "fr": "Le plus de points de colline à la fin du temps",
+  "es": "Más puntos de colina al acabarse el tiempo"
+ },
  "Mouse": {
   "zh_TW": "滑鼠",
   "zh_CN": "鼠标",
@@ -6039,6 +6095,13 @@
   "ja": "アクション",
   "fr": "Actions",
   "es": "Acciones"
+ },
+ "Moves in %d": {
+  "zh_TW": "%d 秒後移動",
+  "zh_CN": "%d 秒后移动",
+  "ja": "%d 秒後に移動",
+  "fr": "Bouge dans %d",
+  "es": "Se mueve en %d"
  },
  "Moving floor": {
   "zh_TW": "移動地板",
@@ -8854,6 +8917,13 @@
   "fr": "Escaliers",
   "es": "Escaleras"
  },
+ "Stand in the moving zone to score. Alone in it earns a point a second. First to 60 wins": {
+  "zh_TW": "站在移動圈內得分。獨自在圈內每秒得 1 分。先拿到 60 分者獲勝",
+  "zh_CN": "站在移动圈内得分。独自在圈内每秒得 1 分。先拿到 60 分者获胜",
+  "ja": "動くゾーンに立って得点。1人だけなら毎秒1点。先に60点で勝ち",
+  "fr": "Reste dans la zone mobile pour marquer. Seul dedans, tu gagnes 1 point par seconde. Le premier à 60 gagne",
+  "es": "Quédate en la zona móvil para puntuar. Solo dentro, ganas 1 punto por segundo. Gana el primero en llegar a 60"
+ },
  "Star Wizard": {
   "zh_TW": "星星巫師",
   "zh_CN": "星星巫师",
@@ -9477,6 +9547,20 @@
   "fr": "Le serveur de jeu n'a pas répondu. Réessaie dans un instant.",
   "es": "El servidor de juego no respondió. Inténtalo de nuevo en un momento."
  },
+ "The hill is about to move!": {
+  "zh_TW": "山丘就要移動了！",
+  "zh_CN": "山丘就要移动了！",
+  "ja": "ゾーンがもうすぐ動く！",
+  "fr": "La colline va bouger !",
+  "es": "¡La colina está por moverse!"
+ },
+ "The hill moved!": {
+  "zh_TW": "山丘移動了！",
+  "zh_CN": "山丘移动了！",
+  "ja": "ゾーンが動いた！",
+  "fr": "La colline a bougé !",
+  "es": "¡La colina se movió!"
+ },
  "The host left the room.": {
   "zh_TW": "房主已離開房間。",
   "zh_CN": "房主已离开房间。",
@@ -9987,6 +10071,20 @@
   "ja": "星二つ。味つけをもっと、KOはもっと少なく。",
   "fr": "Deux étoiles. Plus de sel et moins de K.O.",
   "es": "Dos estrellas. Más sal y menos K.O."
+ },
+ "Two teams fight over a moving zone": {
+  "zh_TW": "兩隊爭奪移動圈",
+  "zh_CN": "两队争夺移动圈",
+  "ja": "2チームが動くゾーンを奪い合う",
+  "fr": "Deux équipes se disputent une zone mobile",
+  "es": "Dos equipos se disputan una zona móvil"
+ },
+ "Two teams fight over a moving zone. Hold it alone to score. First team to 60 wins": {
+  "zh_TW": "兩隊爭奪移動圈。獨自守住才能得分。先拿到 60 分的隊伍獲勝",
+  "zh_CN": "两队争夺移动圈。独自守住才能得分。先拿到 60 分的队伍获胜",
+  "ja": "2チームが動くゾーンを奪い合う。1チームだけでいると得点。先に60点のチームの勝ち",
+  "fr": "Deux équipes se disputent une zone mobile. Tiens-la seul pour marquer. La première équipe à 60 gagne",
+  "es": "Dos equipos se disputan una zona móvil. Solo puntúa quien la tiene sin rivales. Gana el primer equipo en llegar a 60"
  },
  "Two teams, no friendly fire. First team to 30 K.O.s": {
   "zh_TW": "兩隊對戰，不會誤傷隊友。先達到 30 次擊倒的隊伍獲勝",
