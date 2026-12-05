@@ -14,3 +14,7 @@ Every AI-made asset is logged here: tool, model, date, who generated it, the pro
 | 2026-12-05 | same | same | Smug Results Groove | results screen | in library, not downloaded |
 
 Prompts are in the project audio brief (`wobblers-arena-audio-brief.md`). Each had "for a funny party brawler video game" added. Flow returned 2:02 to 2:58 songs whatever length was asked, so loops must be cut to bar boundaries.
+
+## Loop cutting (2026-12-05)
+
+`tools/cut-loop.py` (experimental) tried to cut an 8-bar loop from "Brawler Menu Bounce". It could not find a trustworthy seam: Flow's songs evolve through the track instead of repeating exactly, and the tempo estimate disagreed with the prompt. Do not wire an AI song into `Music` as a loop until a person has listened to a cut and approved the seam. Better routes: ask Flow for a short loopable section or a stem pack and cut by ear, or use whole songs (not loops) for menus and results screens, where a crossfade at the end is fine.
