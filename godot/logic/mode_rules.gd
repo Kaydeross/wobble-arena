@@ -35,9 +35,9 @@ const END_TIME := 3.4                                   ## endT: the game keeps 
 const MODE_DEFAULTS := {"count": 3, "hp": 200, "behav": "brawl", "ffa": true, "limit": 0}   ## MODE_DEFAULTS (pickMode)
 ## Modes the Godot port can play offline (the picker lists these). Sandbox and Construction belong to other tracks.
 const PLAYABLE := ["classic", "melee", "guns", "ninja", "duel", "t2", "t3", "t4", "mega", "giant", "gungame",
-	"tdm", "deathmatch", "sudden", "chaos", "ctf", "explosive", "lowg", "practice", "sandbox"]
+	"tdm", "deathmatch", "sudden", "chaos", "ctf", "koth", "kothteam", "explosive", "lowg", "practice", "sandbox"]
 ## Offline only (the web netMode sends Sandbox and Construction matches online as Classic).
-const OFFLINE_ONLY := ["sandbox", "construction", "ctf"]
+const OFFLINE_ONLY := ["sandbox", "construction", "ctf", "koth", "kothteam"]
 const SANDBOX_LIMIT := 10            ## a test run on your arena ends at this many K.O.s (the web Sandbox has no limit)
 ## Offline brawl modes whose data preset is "no K.O. limit" (the web menu's 0 button). Auto now gives them a win
 ## condition instead of an endless match; an explicit 0 in Settings (or --limit=0) still means no limit.
@@ -51,6 +51,8 @@ const EXTRA_PATH := "res://data/extra/modes.json"
 ## Chaos needs room for 10: maps with at least 9 bot spots away from the player (bots + spawns) and wander >= 20.
 ## Capture the Flag: big maps with an open, walkable middle (tests/ctf_test.gd checks the stand on every one).
 const CTF_MAPS := ["crossroads", "donut", "fortress", "colosseum", "farm", "arenaxl"]
+## King of the Hill: the same big open maps (tests/koth_test.gd checks the zone spots on every one).
+const KOTH_MAPS := CTF_MAPS
 const CHAOS_MAPS := ["arenaxl", "colosseum", "fortress", "rinkxl", "farm", "temple", "pirate", "rooftops"]
 ## Chaos events (CombatRng picks one every 15..25 s, never the same twice in a row). dur = seconds it lasts.
 const CHAOS_EVENTS := {
@@ -77,7 +79,7 @@ const MODE_MAPS := {"melee": ["arena", "park", "ice", "rooftops", "cloud", "towe
 	"mega": ["shrink", "squeeze"], "lowg": ["craterdome", "capsule"],
 	"giant": ["playroom"] + BIG_ARENAS, "explosive": ["blast", "arena", "park", "ice"] + BIG_ARENAS,
 	"duel": TEAM_MAPS + ["colosseum", "fortress"] + NEW_ARENAS, "t2": TEAM_MAPS + ["colosseum", "fortress"] + NEW_ARENAS,
-	"t3": TEAM_MAPS + BIG_ARENAS, "t4": TEAM_MAPS + BIG_ARENAS, "chaos": CHAOS_MAPS, "ctf": CTF_MAPS, "practice": ["practice", "test"]}
+	"t3": TEAM_MAPS + BIG_ARENAS, "t4": TEAM_MAPS + BIG_ARENAS, "chaos": CHAOS_MAPS, "ctf": CTF_MAPS, "koth": KOTH_MAPS, "kothteam": KOTH_MAPS, "practice": ["practice", "test"]}
 ## MAP_ORDER (index.html ~3725): big open arenas first, then rooms and sky levels, the odd one-offs last. Arena lists follow it.
 const MAP_ORDER := ["test", "practice", "dojo", "blast", "gunrange", "brawlpit", "siteyard", "sitegen", "craterdome", "capsule", "playroom",
 	"arena", "park", "ice", "arenaxl", "rinkxl", "colosseum", "fortress", "temple", "farm", "rooftops", "tower", "shrink", "squeeze",
@@ -105,6 +107,9 @@ var shrink := {}
 var chaos := {}
 ## Capture the Flag (logic/ctf.gd): the flag, its carrier and hold timers. null = not CTF.
 var ctf: CtfRules = null
+## King of the Hill (logic/koth.gd): the zone, its scores and clock. null = not KotH.
+var koth: KothRules = null
+var timeout_by_ko := false           ## King of the Hill: the clock ended it level on points, decided by K.O.s
 ## Online guest of a Godot host (net/net_match.gd sets it): the host decides the match end (`pend`) and runs the Chaos
 ## events (`gm` messages); this side only counts down and applies what the host says.
 var remote := false
@@ -247,10 +252,13 @@ func configure(mode_id: String, p_limit: int = -1) -> void:
 	if mode_id == "explosive": c.hp_setting = 300.0           # Explosive is always 300 health
 	c.grav_setting = float(pre.get("grav", 1.0))               # pickMode: MODE_DEFAULTS.grav 1, Moon Drift's preset 0.15
 	limit = p_limit if p_limit >= 0 else preset_limit(mode_id, c.modes)
+	if m.get("koth", false): limit = 0                          # King of the Hill ends on 60 points or the clock, never on K.O.s
 	if m.get("ctf", false): limit = 0                           # Capture the Flag ends on the 30 s hold or the clock, never on K.O.s
 	match_over = false; winner = null; end_t = 0.0
 	chaos = {}
 	ctf = null
+	koth = null
+	timeout_by_ko = false
 
 ## setBotCfg team split + loadMap's per-fighter reset (dashes, lives) + initLadder. `bots` in setup order.
 func start_match(player: FighterState, bots: Array) -> void:
@@ -267,6 +275,7 @@ func start_match(player: FighterState, bots: Array) -> void:
 		f.gg_rung = 0
 		if c.mode_id == "gungame" and not f.is_ghost: gg_give(f)
 	if c.mode.get("ctf", false): ctf = CtfRules.new(c)
+	if c.mode.get("koth", false): koth = KothRules.new(c)
 	if c.mode.get("chaos", false):
 		chaos = {"next": _chaos_gap() - CHAOS_WARN, "warn": 0.0, "id": "", "left": 0.0, "last": "", "giant": null, "kb0": c.kb_setting, "floor": ""}
 
@@ -277,6 +286,7 @@ func on_down(f: FighterState, fell: bool) -> void:
 ## MatchSim.setup, once the map and its solids exist: the Capture the Flag stand.
 func ctf_setup(map: Dictionary, solids: Array, ring_out_y: float) -> void:
 	if ctf != null: ctf.setup(map, solids, ring_out_y)
+	if koth != null: koth.setup(map, solids, ring_out_y)
 
 ## One life: a K.O. or a fall eliminates at once (Sudden Death).
 func one_life() -> bool:
@@ -323,7 +333,7 @@ func end_match(w: FighterState) -> void:
 	var title := ""
 	if combat.teams: title = tr("YOUR TEAM WINS!") if won else tr("ENEMY TEAM WINS!")
 	else: title = tr("YOU WIN!") if w.is_player else tr("%s WINS!") % w.name.to_upper()
-	var sub := ctf.sub_text() if ctf != null else tr("Last wobbler standing") if combat.lives_mode else (tr("Finished the Weapon Ladder") if combat.mode.get("ladder", false) else
+	var sub := ctf.sub_text() if ctf != null else koth.sub_text() if koth != null else tr("Last wobbler standing") if combat.lives_mode else (tr("Finished the Weapon Ladder") if combat.mode.get("ladder", false) else
 		(tr("First team to %d K.O.s") if combat.teams else tr("First to %d K.O.s")) % limit)
 	combat.ev({"type": "match_over", "winner": w, "won": won, "title": title, "sub": sub})
 
@@ -614,6 +624,7 @@ func chaos_text() -> String:
 func update(dt: float, pickups: Pickups = null, dyn: ArenaDyn = null) -> void:
 	update_shrink(dt, pickups)
 	if ctf != null: ctf.update(dt)
+	if koth != null: koth.update(dt)
 	if not chaos.is_empty(): update_chaos(dt, pickups, dyn)
 	if end_t > 0.0:
 		end_t -= dt
@@ -632,7 +643,7 @@ func hud_text(player: FighterState, with_teams := true) -> String:
 		t = tr("Practice · %d K.O.s") % player.ko
 	elif c.lives_mode:
 		t = tr("Lives %d") % player.lives if player.lives > 0 else tr("Out")
-	elif ctf != null:                                       # Capture the Flag: the flag line below stands in for the score
+	elif ctf != null or koth != null:                       # Capture the Flag / King of the Hill: the mode line below stands in for the score
 		pass
 	elif c.teams:
 		if with_teams:                                      # the world draws a TeamBoard instead (colour chips); text kept for tests/fallback
@@ -645,6 +656,8 @@ func hud_text(player: FighterState, with_teams := true) -> String:
 		extra = tr("Weapon %d of %d · %s") % [player.gg_rung + 1, GG.size(), tr(str(c.wdata(GG[player.gg_rung]).get("name", "Spatula")))]
 	elif ctf != null and not match_over:
 		extra = ctf.hud_text()
+	elif koth != null and not match_over:
+		extra = koth.hud_text()
 	elif chaos_text() != "":
 		extra = tr("Event: %s") % chaos_text()
 	elif not shrink.is_empty() and not match_over:

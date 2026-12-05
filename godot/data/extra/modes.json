@@ -49,6 +49,26 @@
   "allowFrom": "classic",
   "dropsAs": "classic"
  },
+ "koth": {
+  "name": "King of the Hill",
+  "desc": "Stand in the moving zone to score. Alone in it earns a point a second. First to 60 wins",
+  "koth": true,
+  "preset": {"limit": 0, "behav": "brawl", "ffa": true},
+  "start": null,
+  "allowFrom": "classic",
+  "dropsAs": "classic"
+ },
+ "kothteam": {
+  "name": "King of the Hill (Teams)",
+  "desc": "Two teams fight over a moving zone. Hold it alone to score. First team to 60 wins",
+  "teams": 2,
+  "flexTeams": true,
+  "koth": true,
+  "preset": {"limit": 0},
+  "start": null,
+  "allowFrom": "classic",
+  "dropsAs": "classic"
+ },
  "lowg": {
   "name": "Moon Drift",
   "desc": "Super low gravity. Float, soar and bonk rivals into orbit",
