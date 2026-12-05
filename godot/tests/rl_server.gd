@@ -4,8 +4,9 @@ extends SceneTree
 ## Protocol: one JSON object per stdin line, one answer per stdout line that starts with "RL " (the engine banner and any
 ## warnings are not prefixed, so a client keeps only the "RL " lines).
 ##   {"cmd":"reset","seed":1,"map":"arena","mode":"classic","bots":4,"seconds":60,"diff":"normal","controlled":[0,1],
-##    "classes":["wobbler",...],"reward":{"dmg":0.01,"ko":1.0,"death":-1.0,"fall":-1.0}}
-##   {"cmd":"step","actions":[[wx,wz,jump],...one per controlled seat],"repeat":6}
+##    "watch":[3],"classes":["wobbler",...],"reward":{"dmg":0.01,"ko":1.0,"death":-1.0,"fall":-1.0}}
+##   `controlled` seats take the actions; `watch` seats are only observed and rewarded (plain heuristic bots: the baseline).
+##   {"cmd":"step","actions":[[wx,wz,jump],...one per controlled seat, in the order of "controlled"],"repeat":6}
 ##   {"cmd":"quit"}
 ## Answers: {"ok":true,"obs":[[...],...],"reward":[...],"done":false,"t":1.5,"obs_size":37,"act_size":3}
 ## Controlled seats use the heuristic BotBrain everywhere except the chase positioning, which the action replaces
@@ -21,7 +22,8 @@ class ExternalMove extends RefCounted:
 var world: Node
 var sim: MatchSim
 var seats: Array = []                 ## controlled fighter indices
-var ext: Array = []                   ## ExternalMove per controlled seat
+var ext: Array = []                   ## ExternalMove per controlled seat, in the order of "controlled" (the actions' order)
+var n_ctrl := 0                       ## the first n_ctrl entries of `seats` are controlled, the rest only watched
 var prev: Array = []                  ## per controlled seat: [dmg, ko, deaths, falls] at the last answer
 var rw := {"dmg": 0.01, "ko": 1.0, "death": -1.0, "fall": -1.0}
 var seconds := 60.0
@@ -95,12 +97,19 @@ func _reset(c: Dictionary) -> void:
 	var want: Variant = c.get("controlled", [0])
 	for s: Variant in (want as Array):
 		var idx := int(s)
-		if idx < 0 or idx >= fs.size(): continue
+		if idx < 0 or idx >= fs.size() or seats.has(idx): continue
 		var brain: Variant = sim.controllers.get(fs[idx])
 		if not (brain is BotBrain): continue
 		var em := ExternalMove.new()
 		(brain as BotBrain).move_policy = em
 		seats.append(idx); ext.append(em)
+		prev.append(_stats(fs[idx]))
+	n_ctrl = seats.size()
+	var watch: Variant = c.get("watch", [])
+	for s: Variant in (watch as Array):
+		var idx := int(s)
+		if idx < 0 or idx >= fs.size() or seats.has(idx): continue
+		seats.append(idx)
 		prev.append(_stats(fs[idx]))
 	_reply(_state(false, true))
 
@@ -134,4 +143,4 @@ func _state(done: bool, fresh: bool) -> Dictionary:
 		rew.append(0.0 if fresh else rw["dmg"] * (now[0] - p[0]) + rw["ko"] * (now[1] - p[1]) + rw["death"] * (now[2] - p[2]) + rw["fall"] * (now[3] - p[3]))
 		prev[i] = now
 	return {"ok": true, "obs": obs, "reward": rew, "done": done, "t": snappedf(sim.elapsed(), 0.001),
-		"obs_size": PolicyObs.SIZE, "act_size": 3, "seats": seats}
+		"obs_size": PolicyObs.SIZE, "act_size": 3, "seats": seats, "controlled": n_ctrl}
