@@ -46,3 +46,9 @@ Not done: attack actions (attacks are still heuristic, policy v2), rewards beyon
 Run the checks:
 - `godot --headless --path godot --script res://tests/policy_test.gd -- --no-save`
 - the server smoke test is the Python snippet in `colab/train_bot.ipynb`.
+
+## First training run (2026-12-05, 4 CPU cores, Godot 4.8 beta 4)
+
+`colab/wobbler_rl.py`: evolution strategies, 37-32-32-3 tanh network (2,371 weights), 25 generations of 12 candidates x 3 matches of 20 game seconds, about 7 minutes. Mean return per generation wandered between about -0.8 and +0.4 with no upward trend. Evaluation on 16 fresh 30-second matches: policy mean reward **-0.71** against **-0.04** for the plain heuristic in the same seat, policy ahead in 7 of 16. **So no useful policy yet**, and nothing should ship. Expected for so little compute: the reward is noisy (a match has only a few K.O.s), and a movement-only policy has to beat a tuned heuristic.
+
+Next things to try, in order: (1) 50x more matches per generation and many more generations on Colab; (2) a denser reward (distance to the target when armed, time near the edge, damage taken); (3) start the weights from imitating the heuristic's wish (supervised, then ES or PPO), so it starts at heuristic level and only has to improve; (4) PPO with torch on Colab once the pipeline is trusted. The pipeline itself (server, trainer, export, loading in Godot) works.
