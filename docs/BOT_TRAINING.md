@@ -90,3 +90,25 @@ Same 80-match test:
 | heuristic | -0.25 | 88.9 | 0.14 | 0.47 | 0.41 |
 
 Verdict: parity, not a win (much better than ES, which scored -0.60). Not wired in. Chase positioning alone seems to have little headroom over the heuristic; the next gain probably needs the policy to control more than chase (attack timing, retreat, ability use).
+
+## 5-output policy: movement plus attack timing (PPO, 67 iterations) — WINS
+
+PolicyObs grew to 41 floats (cooldowns, swinging, ranged slot) and the net to 5 outputs: wish x/z, jump, melee rate, kick rate.
+The last two multiply the heuristic's own per-tick melee and kick chance (1 + 3x, never below 0; 0 output = the heuristic's rate).
+Retreating is covered by the wish output. Stopped at iteration 67 when the background job was cut off; the checkpoint was evaluated as is.
+
+Same arena 30 s test, fresh seeds each time:
+
+| matches | | reward | damage | kos | deaths | ringouts |
+|---|---|---|---|---|---|---|
+| 80 | policy | -0.11 | 80.9 | 0.25 | 0.46 | 0.35 |
+| 80 | heuristic | -0.25 | 88.9 | 0.14 | 0.47 | 0.41 |
+| 160 | policy | 0.26 | 96.8 | 0.36 | 0.39 | 0.31 |
+| 160 | heuristic | -0.51 | 86.5 | 0.24 | 0.58 | 0.53 |
+
+Combined over 240 matches the policy leads on reward (0.14 vs -0.42), K.O.s, deaths and ring-outs. Only one map and one difficulty
+were tested, and only the arena with 4 bots, so this is a win on the training setup, not yet a general one.
+
+Shipped as `godot/data/bot_policy.json`, OFF by default: `BotBrain.smart_policy` is null unless something sets it
+(`PolicyMove.load_file("res://data/bot_policy.json")`). Not enabled in any mode. Open before turning it on: test other maps and
+difficulties, and check online play (all peers must load the identical file).

@@ -197,6 +197,7 @@ func setup(p_map_id: String, p_map: Dictionary, map_ladders: Array, map_pads: Ar
 		b.phys.speed = float(difficulty.get("speed", 4.4)) if combat.brawl else PracticeRange.DUMMY_SPEED
 		looks[b] = {"skin": "none", "hat": hats[i % hats.size()] if hats.size() > 0 else "none", "color": BOT_COLORS[i % BOT_COLORS.size()]}
 		var brain := BotBrain.new(difficulty, diff)
+		if combat.brawl and BotBrain.smart_policy != null: brain.move_policy = BotBrain.smart_policy
 		brain.ai_t = combat.rng.range_f(0.5, 3); b.kick_cool = combat.rng.range_f(1, 4)
 		brain.strafe = 1.0 if combat.rng.next() < 0.5 else -1.0      # d.strafe: which way it circles
 		controllers[b] = brain

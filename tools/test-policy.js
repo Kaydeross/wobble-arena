@@ -24,7 +24,7 @@ function serverSmoke() {
     (async () => {
       const fails = [];
       let a = await call({ cmd: 'reset', seed: 3, map: 'arena', bots: 4, seconds: 2, controlled: [0], watch: [1] });
-      if (!a.ok || a.obs.length !== 2 || a.obs[0].length !== 37 || a.controlled !== 1) fails.push('reset shape');
+      if (!a.ok || a.obs.length !== 2 || a.obs[0].length !== 41 || a.controlled !== 1) fails.push('reset shape');
       let done = false, n = 0;
       while (!done && n < 60) { a = await call({ cmd: 'step', actions: [[1, 0, -1]], repeat: 6 }); done = a.done; n++; if (!a.ok || a.reward.length !== 2 || a.teacher.length !== 2) { fails.push('step shape'); break; } }
       if (!done) fails.push('episode never finished');

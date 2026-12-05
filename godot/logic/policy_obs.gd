@@ -9,11 +9,12 @@ extends RefCounted
 ##   6..13  ground ahead (1 = floor, 0 = void) at 3.6 m in 8 compass directions (+x, +x+z, +z, -x+z, -x, -x-z, -z, +x-z)
 ##   14 sin(yaw)   15 cos(yaw)
 ##   16..36  the 3 nearest living enemies, 7 floats each: dx/20, dz/20, dy/5, dvx/8, dvz/8, hp fraction, present (0 = padding)
+##   37 weapon cooldown / 2 s   38 kick cooldown / 5 s   39 swinging or kicking now   40 holds a ranged weapon slot
 
 const VERSION := 1
 const N_ENEMIES := 3
 const PER_ENEMY := 7
-const SIZE := 16 + N_ENEMIES * PER_ENEMY
+const SIZE := 16 + N_ENEMIES * PER_ENEMY + 4
 const PROBE := 3.6
 
 static func build(b: FighterState, sim: MatchSim) -> PackedFloat32Array:
@@ -50,4 +51,8 @@ static func build(b: FighterState, sim: MatchSim) -> PackedFloat32Array:
 		o[base + 4] = clampf((f.phys.vz - p.vz) / 8.0, -2.0, 2.0)
 		o[base + 5] = clampf(f.hp / maxf(1.0, sim.combat.max_hp(f)), 0.0, 1.0)
 		o[base + 6] = 1.0
+	o[37] = clampf(b.cool / 2.0, 0.0, 1.0)
+	o[38] = clampf(b.kick_cool / 5.0, 0.0, 1.0)
+	o[39] = 1.0 if (b.swing >= 0.0 or b.kick_t >= 0.0) else 0.0
+	o[40] = 1.0 if b.slot >= 0 else 0.0
 	return o

@@ -8,7 +8,7 @@ extends SceneTree
 ##   `controlled` seats take the actions; `watch` seats are only observed and rewarded (plain heuristic bots: the baseline).
 ##   {"cmd":"step","actions":[[wx,wz,jump],...one per controlled seat, in the order of "controlled"],"repeat":6}
 ##   {"cmd":"quit"}
-## Answers: {"ok":true,"obs":[[...],...],"reward":[...],"done":false,"t":1.5,"obs_size":37,"act_size":3}
+## Answers: {"ok":true,"obs":[[...],...],"reward":[...],"done":false,"t":1.5,"obs_size":41,"act_size":5}
 ## Controlled seats use the heuristic BotBrain everywhere except the chase positioning, which the action replaces
 ## (BotBrain.move_policy). All other seats are plain BotBrains. The sim runs at its fixed 1/120 s, deterministic for a seed.
 
@@ -17,7 +17,11 @@ const SIM := 1.0 / 120.0
 class ExternalMove extends RefCounted:
 	var action: Array = [0.0, 0.0, -1.0]
 	func decide(_b: FighterState, _sim: MatchSim, _wish: Array) -> Dictionary:
-		return {"wish": PolicyMove.clamp_wish(float(action[0]), float(action[1])), "jump": float(action[2]) > 0.0}
+		var r := {"wish": PolicyMove.clamp_wish(float(action[0]), float(action[1])), "jump": float(action[2]) > 0.0}
+		if action.size() >= 5:
+			r["melee"] = PolicyMove.rate_mult(float(action[3]))
+			r["kick"] = PolicyMove.rate_mult(float(action[4]))
+		return r
 
 var world: Node
 var sim: MatchSim
@@ -141,7 +145,7 @@ func _state(done: bool, fresh: bool) -> Dictionary:
 		var f: FighterState = fs[seats[i]]
 		var o := PolicyObs.build(f, sim)
 		obs.append(Array(o))
-		teach.append([f.phys.wish_x, f.phys.wish_z, 1.0 if f.phys.want_jump else -1.0])
+		teach.append([f.phys.wish_x, f.phys.wish_z, 1.0 if f.phys.want_jump else -1.0, 0.0, 0.0])
 		var now := _stats(f)
 		var p: Array = prev[i]
 		var r := 0.0
@@ -165,4 +169,4 @@ func _state(done: bool, fresh: bool) -> Dictionary:
 		var st := _stats(fs[seats[i]])
 		stats.append([st[0], st[1], st[2], st[3]])
 	return {"ok": true, "obs": obs, "reward": rew, "teacher": teach, "stats": stats, "done": done, "t": snappedf(sim.elapsed(), 0.001),
-		"obs_size": PolicyObs.SIZE, "act_size": 3, "seats": seats, "controlled": n_ctrl}
+		"obs_size": PolicyObs.SIZE, "act_size": 5, "seats": seats, "controlled": n_ctrl}

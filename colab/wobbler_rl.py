@@ -18,7 +18,7 @@ import argparse, json, os, subprocess, sys, time
 from multiprocessing import Pool
 import numpy as np
 
-OBS, ACT, HID = 37, 3, 32          # PolicyObs.SIZE, [wx, wz, jump], hidden width
+OBS, ACT, HID = 41, 5, 32          # PolicyObs.SIZE, [wx, wz, jump, melee rate, kick rate], hidden width
 LAYERS = [(OBS, HID, "tanh"), (HID, HID, "tanh"), (HID, ACT, "tanh")]
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 
@@ -51,8 +51,8 @@ def init_theta(seed):
     for i, o, _ in LAYERS:
         parts += [(rng.standard_normal(i * o) * np.sqrt(1.0 / i)), np.zeros(o)]
     theta = np.concatenate(parts)
-    theta[-ACT - 1:-1] *= 0.1          # small start: near-zero actions
-    theta[-1] = -1.0                   # jump bias: no jumping at first
+    theta[-(HID * ACT + ACT):-ACT] *= 0.1   # output weights small: near-zero actions at the start
+    theta[-3] = -1.0                   # jump bias: no jumping at first
     return theta
 
 def export(theta, path):
@@ -96,7 +96,7 @@ def episode(godot, theta, seed, seconds, bots=4, mapname="arena", repeat=6, base
         acts = []
         if layers is not None:
             a = forward(layers, np.asarray(r["obs"][0], dtype=np.float64))
-            acts = [[float(a[0]), float(a[1]), float(a[2])]]
+            acts = [[float(v) for v in a]]
         r = env.call({"cmd": "step", "actions": acts, "repeat": repeat})
         total += r["reward"][0]; steps += 1
     return total, steps, r["stats"][0]
@@ -128,7 +128,7 @@ def bc_fit(X, Y, theta, epochs=60, lr=0.003, batch=256, seed=0, jump_w=0.3):
     """Supervised fit of the network to the heuristic's wish and jump (MSE, Adam, manual backprop). Returns (theta, final loss)."""
     rng = np.random.default_rng(seed)
     X = X.astype(np.float64); Y = Y.astype(np.float64)
-    wts = np.array([1.0, 1.0, jump_w])
+    wts = np.array([1.0, 1.0, jump_w, 1.0, 1.0])
     m, v, t = np.zeros_like(theta), np.zeros_like(theta), 0
     n = len(X); loss = 0.0
     for ep in range(epochs):
@@ -190,7 +190,7 @@ def train(a):
 
 def evaluate(a):
     theta = load_theta(a.eval)
-    seeds = [90000 + k for k in range(a.episodes)]
+    seeds = [a.eval_base + k for k in range(a.episodes)]
     with Pool(a.jobs) as pool:
         pol = np.array(pool.map(_job_stats, [(a.godot, theta, s, a.seconds) for s in seeds], chunksize=1))
         base = np.array(pool.map(_job_stats, [(a.godot, None, s, a.seconds, 4, "arena", 6, True) for s in seeds], chunksize=1))
@@ -212,6 +212,6 @@ if __name__ == "__main__":
     ap.add_argument("--bc", type=int, default=0, help="imitation warm start: matches of heuristic play to learn from")
     ap.add_argument("--bc-epochs", type=int, default=60, dest="bc_epochs")
     ap.add_argument("--init", default="", help="start from this policy.json instead of random weights")
-    ap.add_argument("--eval", default=""); ap.add_argument("--episodes", type=int, default=12)
+    ap.add_argument("--eval", default=""); ap.add_argument("--eval-base", type=int, default=90000, dest="eval_base"); ap.add_argument("--episodes", type=int, default=12)
     a = ap.parse_args()
     evaluate(a) if a.eval else train(a)

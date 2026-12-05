@@ -52,7 +52,7 @@ func _run() -> void:
 	var sim: MatchSim = world.sim
 	var brain := BotBrain.new(sim.difficulty, "normal")
 	sim.controllers[sim.player] = brain
-	var zero := _net(PolicyObs.SIZE, 3, [{"in": PolicyObs.SIZE, "out": 3, "act": "tanh", "w": _zeros(PolicyObs.SIZE * 3), "b": [0.0, 0.0, -1.0]}])
+	var zero := _net(PolicyObs.SIZE, 5, [{"in": PolicyObs.SIZE, "out": 5, "act": "tanh", "w": _zeros(PolicyObs.SIZE * 5), "b": [0.0, 0.0, -1.0, 0.0, 0.0]}])
 	var pm := PolicyMove.load_file("res://tests/_tmp_policy.json") if false else PolicyMove.new(PolicyNet.from_dict(zero))
 	brain.move_policy = pm
 	for i in 600:

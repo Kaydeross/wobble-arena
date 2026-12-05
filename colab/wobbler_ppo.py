@@ -62,7 +62,7 @@ def rollout(args):
         o = np.asarray(r["obs"][0], dtype=np.float64)
         mu = W.forward(layers, o)
         a = mu + std * rng.standard_normal(W.ACT)
-        r = env.call({"cmd": "step", "actions": [[float(np.clip(a[0], -1, 1)), float(np.clip(a[1], -1, 1)), float(np.clip(a[2], -1, 1))]], "repeat": 6})
+        r = env.call({"cmd": "step", "actions": [[float(v) for v in np.clip(a, -1, 1)]], "repeat": 6})
         O.append(o); A.append(a); R.append(r["reward"][0])
     return np.array(O), np.array(A), np.array(R), r["stats"][0]
 
