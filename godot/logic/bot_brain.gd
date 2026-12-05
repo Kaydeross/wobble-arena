@@ -62,7 +62,7 @@ const BOT_FIRE_DEFAULT := {"aim": "chest", "min": 0.0, "cr": [0.1, 0.6]}
 
 var d: Dictionary                ## DIFFS[cfg.diff] (shared/difficulties.json)
 ## Opt-in learned bot movement + attack timing (docs/BOT_TRAINING.md). Null (the default) = every bot plays exactly as before.
-## Set to PolicyMove.load_file("res://data/bot_policy.json") before a match to give all MatchSim bots the trained policy.
+## Set to PolicyMove.load_file("res://ai/bot_policy.json") before a match to give all MatchSim bots the trained policy.
 static var smart_policy: Variant = null
 var pol_mult: Array = [1.0, 1.0]   ## attack-rate multipliers from a 5-output move_policy: [melee, kick]
 var move_policy: Variant = null   ## optional learned movement (PolicyMove / tests' ExternalMove): replaces the chase positioning only; null = the web game's behaviour

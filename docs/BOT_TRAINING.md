@@ -109,6 +109,6 @@ Same arena 30 s test, fresh seeds each time:
 Combined over 240 matches the policy leads on reward (0.14 vs -0.42), K.O.s, deaths and ring-outs. Only one map and one difficulty
 were tested, and only the arena with 4 bots, so this is a win on the training setup, not yet a general one.
 
-Shipped as `godot/data/bot_policy.json`, OFF by default: `BotBrain.smart_policy` is null unless something sets it
-(`PolicyMove.load_file("res://data/bot_policy.json")`). Not enabled in any mode. Open before turning it on: test other maps and
+Shipped as `godot/ai/bot_policy.json`, OFF by default: `BotBrain.smart_policy` is null unless something sets it
+(`PolicyMove.load_file("res://ai/bot_policy.json")`). Not enabled in any mode. Open before turning it on: test other maps and
 difficulties, and check online play (all peers must load the identical file).
