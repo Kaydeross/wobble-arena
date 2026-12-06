@@ -257,3 +257,29 @@ func apply_net(a: Array) -> void:
 		combat.ev({"type": "koth", "kind": "move", "x": center.x, "z": center.z})
 		combat.ev({"type": "toast", "text": tr("The hill moved!")})
 	_scan()
+
+# ============================== bots ==============================
+
+const HOLD_FRAC := 0.7               ## a bot inside the zone fights on its own once it is within this fraction of the radius of the middle
+
+## What a bot should walk to instead of its usual chase: [] = nothing special, else [x, z, kind]. Heuristic: a bot outside the
+## zone goes for the middle ("go"); one inside but near the rim drifts in ("hold"); one well inside fights as usual, and
+## `bot_target` points it at whoever is in the zone with it.
+func bot_goal(b: FighterState) -> Array:
+	if not _counts(b): return []
+	var dx := b.phys.px - center.x
+	var dz := b.phys.pz - center.z
+	var d := sqrt(dx * dx + dz * dz)
+	if not in_zone(b): return [center.x, center.z, "go"]
+	if d > radius * HOLD_FRAC: return [center.x, center.z, "hold"]
+	return []
+
+## BotBrain.pick_target in this mode: the nearest enemy inside the zone (they are the ones blocking the points); null = the usual pick.
+func bot_target(b: FighterState) -> FighterState:
+	var best: FighterState = null
+	var bd := INF
+	for f: FighterState in combat.fighters:
+		if f == b or not in_zone(f) or combat.is_friend(b, f): continue
+		var d := (f.phys.px - b.phys.px) * (f.phys.px - b.phys.px) + (f.phys.pz - b.phys.pz) * (f.phys.pz - b.phys.pz)
+		if d < bd: bd = d; best = f
+	return best

@@ -28,6 +28,7 @@ func _run() -> void:
 	_clock()
 	_wiring()
 	_net()
+	_bots()
 	await _view()
 	print("KOTH %s" % ("ok" if fails == 0 else "FAILED %d" % fails))
 	quit(0 if fails == 0 else 1)
@@ -358,3 +359,40 @@ func _net() -> void:
 	_run_steps(host, 1.0)
 	check(host.combat.rules.match_over and host.combat.rules.winner == ghost, "a ghost (a guest on the host) can win; the winner is its fighter")
 	host.dispose(); guest.dispose()
+
+func _bots() -> void:
+	var sim := _sim("crossroads")
+	var k := _k(sim)
+	_park(sim)
+	var b: FighterState = sim.fighters[1]
+	var g := k.bot_goal(b)
+	check(g.size() == 3 and g[2] == "go" and is_equal_approx(float(g[0]), k.center.x), "a bot outside walks to the zone")
+	_at(sim, b, k.center + Vector3(k.radius * 0.9, 0.0, 0.0))
+	g = k.bot_goal(b)
+	check(g.size() == 3 and g[2] == "hold", "near the rim it drifts in")
+	_at(sim, b, k.center + Vector3(0.5, 0.0, 0.0))
+	check(k.bot_goal(b).is_empty(), "well inside it fights as usual")
+	var other: FighterState = sim.fighters[2]
+	_at(sim, other, k.center + Vector3(-1.0, 0.0, 0.0))
+	check(k.bot_target(sim.fighters[3]) == other or k.bot_target(sim.fighters[3]) == b, "targets go to whoever is in the zone")
+	check(k.bot_target(b) == other, "the bot in the zone targets the other one")
+	b.dead = true
+	check(k.bot_goal(b).is_empty(), "a dead bot has no goal")
+	sim.dispose()
+	# one thinking bot walks into the zone, stays on it and follows it when it moves
+	var map: Dictionary = (content.get_map("crossroads") as Dictionary).duplicate(true)
+	var s2 := MatchSim.new()
+	s2.combat.rng = CombatRng.new(99)
+	s2.configure("koth", -1)
+	s2.setup("crossroads", map, map.get("geometry", {}).get("ladders", []), map.get("geometry", {}).get("bouncePads", []),
+		"wobbler", PlayerControl.new(InputState.new()), 1, "normal", false)
+	var k2 := _k(s2)
+	var best := 0.0
+	for i in int(70.0 / DT):
+		s2.step(DT)
+		s2.combat.events.clear()
+		for p: float in k2.pts: best = maxf(best, p)
+	var total := 0.0
+	for p: float in k2.pts: total += p
+	check(total > 12.0, "thinking bots score by holding the zone (total %.1f, best %.1f in 70 s)" % [total, best])
+	s2.dispose()

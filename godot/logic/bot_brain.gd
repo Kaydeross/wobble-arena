@@ -117,6 +117,10 @@ func pick_target(b: FighterState, sim: MatchSim) -> FighterState:
 	if ctf != null:
 		var ct := ctf.bot_target(b)
 		if ct != null: return ct
+	var koth: KothRules = sim.combat.rules.koth      # King of the Hill only (null elsewhere)
+	if koth != null:
+		var kt := koth.bot_target(b)
+		if kt != null: return kt
 	var best: FighterState = null
 	var bd := 1e9
 	var pve: Array = sim.get_meta("pve_seats", [])
@@ -214,6 +218,8 @@ func think(b: FighterState, sim: MatchSim, dt: float) -> void:
 	if combat.rules.ctf != null and brawl and not busy:
 		goal = combat.rules.ctf.bot_goal(b)
 		if goal.size() > 0 and goal[2] != "escort": crate = {}
+	elif combat.rules.koth != null and brawl and not busy:       # King of the Hill: get into the zone and stay on it
+		goal = combat.rules.koth.bot_goal(b)
 	if not chunk.is_empty() and crate.is_empty():
 		crate = chunk                                # walk to the chunk first: it is the ranged option that always works
 	var wish := [p.wish_x, p.wish_z]               # kept while stunned, like b.wish
