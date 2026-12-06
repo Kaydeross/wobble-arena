@@ -255,14 +255,32 @@ func _make_mat(c: int) -> StandardMaterial3D:
 	m.emission = Color.hex(0xff6644ff)
 	m.emission_energy_multiplier = 0.0
 	if _gfx_q() >= 1:
-		m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+		m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 		m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-		m.roughness = 0.6
+		m.roughness = 0.75                 # a soft cel ramp: toon diffuse's edge softness follows roughness
 		m.rim_enabled = true
-		m.rim = 0.6
-		m.rim_tint = 0.3
+		m.rim = RIM
+		m.rim_tint = RIM_TINT
+		m.next_pass = _outline_pass()
 	return m
 
+
+## The shared outline pass (shaders/fighter_outline.gdshader) for the fighter materials, or null: LOW never gets it, and
+## Settings > Graphics > Fighter outline (`fighter_outline`, default on) turns it off. Read when a fighter is built.
+static var _outline: ShaderMaterial = null
+static func _outline_pass() -> ShaderMaterial:
+	if _gfx_q() < 1: return null
+	var tree := Engine.get_main_loop() as SceneTree
+	var st: Node = tree.root.get_node_or_null("Settings") if tree and tree.root else null
+	if st != null and not bool(st.call("get_value", "fighter_outline", true)): return null
+	if _outline == null:
+		_outline = ShaderMaterial.new()
+		_outline.shader = load("res://shaders/fighter_outline.gdshader")
+	return _outline
+
+
+const RIM := 0.85                      ## the sun rim light on fighters (docs/GRAPHICS.md)
+const RIM_TINT := 0.45
 
 static func _gfx_q() -> int:
 	var tree := Engine.get_main_loop() as SceneTree
@@ -301,7 +319,7 @@ func _role_material(role: String) -> Material:
 ##   e  = eyes (plain albedo, no vertex colours), g:<hex>:<energy> = glowing part (continuous emission).
 static func _shared_material(role: String) -> StandardMaterial3D:
 	var q := _gfx_q()
-	var key := "%d|%s" % [q, role]
+	var key := "%d|%s|%d" % [q, role, 1 if _outline_pass() != null else 0]
 	if _smats.has(key):
 		return _smats[key]
 	var m := StandardMaterial3D.new()
@@ -325,11 +343,13 @@ static func _shared_material(role: String) -> StandardMaterial3D:
 				m.emission = _col(int(bits[1]))
 				m.emission_energy_multiplier = float(bits[2])
 	if q >= 1:
-		m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+		m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 		m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		m.roughness = 0.75
 		m.rim_enabled = true
-		m.rim = 0.6
-		m.rim_tint = 0.3
+		m.rim = RIM
+		m.rim_tint = RIM_TINT
+		if role != "e" and not role.begins_with("g:"): m.next_pass = _outline_pass()
 	if vc:
 		m.vertex_color_use_as_albedo = true
 		m.vertex_color_is_srgb = true

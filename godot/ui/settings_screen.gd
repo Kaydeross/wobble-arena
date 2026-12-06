@@ -184,6 +184,7 @@ func show_section(s: String) -> void:
 				["auto", "low", "medium", "high"], ["Auto", "Low", "Medium", "High"])
 			_choice("ui_scale", "Text and button size", "Menus, HUD and touch buttons. Auto keeps buttons finger-sized on this screen.",
 				UiScale.MODES, ["Auto", "Small", "Normal", "Large"])
+			_toggle("fighter_outline", "Fighter outline", "A dark outline round every fighter so they read against busy levels. Off on Low effects.")
 			_toggle("screen_shake", "Screen shake", "The camera shakes on big hits and explosions")
 			_toggle("show_fps", "Show frame rate (FPS)", "F3 or a three-finger tap also toggles it")
 			_toggle("perf_overlay", "Performance readout", "Top-left: fps, frame time, CPU / GPU, draws, thermal. For testing on a device.")

@@ -19,13 +19,15 @@ Override for testing with `-- --tier=pc|mobile|web` (and the matching `--renderi
 | Sun shadow | 4 PSSM cascades (splits 0.08 / 0.22 / 0.5, blended), range 2.6 x map shadow size, blur 1.3, normal bias 2.0 | 2 cascades (split 0.22), range 1.9 x, blur 1.2 (2048 map, soft filter 1) | 1 orthogonal map, range 1.6 x, no blur |
 | Fighter shadows | real | real | not cast; a soft blob on the ground under each fighter (`Gfx.BlobShadow`, follows the highest solid below while airborne) |
 | Level boxes | `shaders/box.gdshader`: soft cel ramp (35 %), darker foot and vertical corners, light bevel on top edges; Practice Range grid (1 m / 5 m lines, 5 m checker, tone noise, as the web's `protoMat`) | same | plain `StandardMaterial3D` |
-| Fighters | lambert wrap, rim light 0.6 (tint 0.3), specular off | same | plain lambert |
+| Fighters | soft cel ramp (toon diffuse, roughness 0.75), rim light 0.85 (tint 0.45), specular off, dark outline (`shaders/fighter_outline.gdshader`: inverted hull as the `next_pass` of the fighter materials, steady screen width, no extra node or mesh; Settings > Graphics > Fighter outline, default on) | same | plain lambert, no outline |
 | Level decor (trees, props) | soft cel light | same | lambert |
 | Far scenery | web `farPatch` (darker foot, lighter top) + up to 10 % fade toward the fog colour from 150 to 380 m (aerial perspective) | same | `farPatch` only |
 | Moving scenery | balloons, ships, blimps, asteroids, turbines, smoke move (vertex shader) | same | same (a few hundred vertices: free) |
 | Leaf wind | far leaves (web `farPatch` sway) and level tree canopies | same | still |
 | Lava / water | slow churn / ripple highlights on the void plane and flat seas | same | colour only |
 | Cloud layer | `shaders/clouds.gdshader`: one 720 m quad at 78 m, value-noise blobs with a crisp edge drifting ~1.7 m/s, tinted by sun / fog colour, faded before the far plane and when the camera is high | same | off (the baked web clouds stay) |
+
+Fighter outline pictures: `docs/style/godot-outline-arena-before.png` / `-after.png` and `-farm-` (HIGH). The outline costs one extra pass over the fighters' triangles (a few thousand vertices per fighter); on MID it is the first thing to turn off if frame time suffers (Settings toggle).
 
 Tried and dropped: Godot height fog and aerial perspective (with depth fog at density 1 they wash the pastel sky and the
 fog-free far scenery white), SSIL (noisy on flat colour faces, not worth its cost), full toon diffuse on fighters
