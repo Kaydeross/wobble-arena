@@ -24,7 +24,7 @@ const SNAP := 6.0                ## metres: further off than this, jump straight
 ## Modes only Godot clients play online (the web client's netMode turns them into Classic): sent as `rules.gmode`.
 ## "construction" is the Arcade co-op room (docs/ARCADE_COOP_PLAN.md M1): app-only like the rest, and the only one whose
 ## map/HP/lives/crew come from the Arcade run (`start.arc`) instead of the Host sheet.
-const GODOT_MODES := ["tdm", "deathmatch", "sudden", "chaos", "lowg", "duel", "t2", "t3", "t4", "construction"]
+const GODOT_MODES := ["tdm", "deathmatch", "sudden", "chaos", "lowg", "duel", "t2", "t3", "t4", "construction", "koth", "kothteam"]
 
 ## Squat flag holder so MatchSim's crouch easing works for ghosts (the web game reads g.squat).
 class GhostControl:
@@ -89,7 +89,7 @@ static func play_mode(modes: Dictionary, rules: Dictionary) -> String:
 	if is_gmode(modes, rules): return str(rules["gmode"])
 	var mode: Variant = rules.get("mode")
 	var md: Dictionary = modes.get(mode, {}) if mode is String else {}
-	if md.is_empty() or md.get("teams") or mode == "sandbox" or mode == "construction" or mode == "ctf": return "classic"   # netMode
+	if md.is_empty() or md.get("teams") or mode == "sandbox" or mode == "construction" or mode == "ctf" or md.get("koth"): return "classic"   # netMode
 	return mode
 
 static func is_gmode(modes: Dictionary, rules: Dictionary) -> bool:
@@ -505,6 +505,7 @@ func _mode_message(m: Dictionary) -> void:
 	var k := str(m.get("k", ""))
 	match k:
 		"st":
+			if m.get("kh") is Array and combat.rules.koth != null: combat.rules.koth.apply_net(m["kh"])    # King of the Hill: zone + scores
 			for key: String in ["ko", "dt", "gg"]:
 				var arr: Variant = m.get(key)
 				if not (arr is Array): continue

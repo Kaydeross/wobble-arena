@@ -12,7 +12,7 @@ extends SceneTree
 ##   `nz` too; the host leaves once that guest has gone.
 
 const MODES := [["tdm", "arena"], ["deathmatch", "arena"], ["sudden", "arena"], ["chaos", "arenaxl"],
-	["explosive", "arena"], ["lowg", "craterdome"], ["gungame", "arena"]]
+	["explosive", "arena"], ["lowg", "craterdome"], ["gungame", "arena"], ["koth", "arenaxl"], ["kothteam", "arenaxl"]]
 
 var session := HostSession.new()
 var world: Node = null
@@ -24,6 +24,7 @@ var t_total := 0.0
 var print_t := 0.0
 var over_seen := false
 var chaos_forced := false
+var koth_forced := false
 var done := false
 var nz_printed := false
 var zones_peer_seen := false
@@ -75,7 +76,7 @@ func _on_roster(r: Array) -> void:
 func _on_start(s: Dictionary) -> void:
 	starts += 1
 	print("START n=%d map=%s limit=%d rules=%s" % [starts, s["map"], s["limit"], JSON.stringify(s["rules"])])
-	t = 0.0; over_seen = false; chaos_forced = false; nz_printed = false
+	t = 0.0; over_seen = false; chaos_forced = false; koth_forced = false; nz_printed = false
 	if world == null:
 		world = load("res://world/world.tscn").instantiate()
 		world.session = session
@@ -125,6 +126,17 @@ func _process(dt: float) -> bool:
 	if session.mode_id == "chaos" and t > 0.3 and not chaos_forced and not r.chaos.is_empty():
 		chaos_forced = true
 		r.chaos["next"] = 0.0                 # the first event now (its warning, then the event)
+	if r.koth != null and t > 1.0 and not koth_forced:
+		var gh: FighterState = nm.slot_fighter(1)         # the Node guest (slot 1) stands at (-3, 0, 3): put the zone on it
+		if gh != null and gh.is_ghost:
+			koth_forced = true
+			var k := r.koth
+			k.center = Vector3(-3.0, gh.phys.py, 3.0); k.radius = 5.0; k.next_move = 1000.0
+			_far_from_zone(nm, k, gh)
+			var side := k.side_of(gh)
+			k._grow(side + 1)
+			k.pts[side] = KothRules.WIN_POINTS - 3.0         # three seconds of real scoring from the guest's own position
+			print("KOTH_FORCED side=%d center=%s" % [side, k.center])
 	if nm.over and not over_seen:
 		over_seen = true
 		var w := nm.slot_fighter(nm.winner)
@@ -141,3 +153,9 @@ func _process(dt: float) -> bool:
 			done = true
 			print("ALL_MODES")
 	return false
+
+## Everybody but `keep` out of the zone (the host's own fighter and the bot walk off; the zone stays the Node guest's alone).
+func _far_from_zone(nm: HostMatch, k: KothRules, keep: FighterState) -> void:
+	for f: FighterState in nm.sim.fighters:
+		if f == keep or f.is_ghost: continue
+		if k.in_zone(f): nm.sim.combat.place_at(f, k.center.x + 25.0, k.center.z + 25.0, f.phys.py)

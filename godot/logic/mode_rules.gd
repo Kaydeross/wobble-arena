@@ -37,7 +37,7 @@ const MODE_DEFAULTS := {"count": 3, "hp": 200, "behav": "brawl", "ffa": true, "l
 const PLAYABLE := ["classic", "melee", "guns", "ninja", "duel", "t2", "t3", "t4", "mega", "giant", "gungame",
 	"tdm", "deathmatch", "sudden", "chaos", "ctf", "koth", "kothteam", "explosive", "lowg", "practice", "sandbox"]
 ## Offline only (the web netMode sends Sandbox and Construction matches online as Classic).
-const OFFLINE_ONLY := ["sandbox", "construction", "ctf", "koth", "kothteam"]
+const OFFLINE_ONLY := ["sandbox", "construction", "ctf"]
 const SANDBOX_LIMIT := 10            ## a test run on your arena ends at this many K.O.s (the web Sandbox has no limit)
 ## Offline brawl modes whose data preset is "no K.O. limit" (the web menu's 0 button). Auto now gives them a win
 ## condition instead of an endless match; an explicit 0 in Settings (or --limit=0) still means no limit.
