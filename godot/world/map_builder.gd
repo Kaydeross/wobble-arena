@@ -199,16 +199,23 @@ static func _grade(env: Environment, lk: Dictionary) -> void:
 	var indoor := bool(lk.get("indoor", false))
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_white = 1.4          # a gentle shoulder: mid-tones stay at the web brightness, highlights roll off
-	env.tonemap_exposure = 0.88 if not night else 0.94
+	var gr: Dictionary = lk.get("grade", {})                  # map_grade.json: this arena's mood (empty = the plain tier grade)
+	env.tonemap_exposure = (0.88 if not night else 0.94) * float(gr.get("exposure", 1.0))
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.1
-	env.adjustment_saturation = 1.1 if night else (1.08 if indoor else 1.18)
+	env.adjustment_contrast = float(gr.get("contrast", 1.1))
+	env.adjustment_saturation = float(gr.get("saturation", 1.1 if night else (1.08 if indoor else 1.18)))
 	var sun_c := hex(int(lk["sun"][0])) if lk.get("sun") is Array else Color(1.0, 0.95, 0.85)
 	var gnd_c := hex(int(lk["hemi"][1])) if lk.get("hemi") is Array else Color(0.45, 0.42, 0.4)
 	var g := Gradient.new()
-	g.set_color(0, Color.BLACK.lerp(gnd_c.darkened(0.5), 0.1))
+	if gr.get("shadow") is Array:
+		g.set_color(0, Color.BLACK.lerp(hex(int(gr["shadow"][0])), float(gr["shadow"][1])))
+	else:
+		g.set_color(0, Color.BLACK.lerp(gnd_c.darkened(0.5), 0.1))
 	g.set_color(1, Color.WHITE)
-	g.add_point(0.5, Color(0.5, 0.5, 0.5).lerp(sun_c, 0.07))
+	if gr.get("mid") is Array:
+		g.add_point(0.5, Color(0.5, 0.5, 0.5).lerp(hex(int(gr["mid"][0])), float(gr["mid"][1])))
+	else:
+		g.add_point(0.5, Color(0.5, 0.5, 0.5).lerp(sun_c, 0.07))
 	var gt := GradientTexture1D.new()
 	gt.gradient = g
 	gt.width = 128
@@ -216,7 +223,7 @@ static func _grade(env: Environment, lk: Dictionary) -> void:
 	env.adjustment_color_correction = gt
 	if q >= 2:
 		env.glow_enabled = true
-		env.glow_intensity = 0.5
+		env.glow_intensity = float(gr.get("glow", 0.5))
 		env.glow_strength = 1.0
 		env.glow_bloom = 0.0
 		env.glow_hdr_threshold = 1.0
@@ -259,6 +266,9 @@ static func setup_sun(sun: DirectionalLight3D, map: Dictionary, id := "") -> voi
 	if lk.get("sun") is Array:
 		sun.light_color = hex(int(lk["sun"][0]))
 		sun.light_energy = float(lk["sun"][1]) / PI
+	if gfx_q() >= 1 and lk.get("grade") is Dictionary and (lk["grade"] as Dictionary).get("sun_tint") is Array:   # map_grade.json mood
+		var st: Array = lk["grade"]["sun_tint"]
+		sun.light_color = sun.light_color.lerp(hex(int(st[0])), float(st[1]))
 	if compat():      # the shadowed sun's own pass blends in sRGB there (compat_sun_scale); COMPAT_LIFT: the grade
 		var amb := _ambient(map, lk)
 		sun.light_energy *= compat_sun_scale(amb[0], amb[1], sun.light_color, sun.light_energy, sun.transform.basis.z.y) * COMPAT_LIFT
@@ -266,6 +276,7 @@ static func setup_sun(sun: DirectionalLight3D, map: Dictionary, id := "") -> voi
 # ---------------------------------------------------------------- the web look (sky, fog, lights)
 
 const LOOK_PATH := "res://data/extra/map_look.json"
+const GRADE_PATH := "res://data/extra/map_grade.json"      ## per-arena grade / mood for MID and HIGH (merged into the look as `grade`)
 const DECOR_DIR := "res://data/extra/decor/"
 static var _look: Dictionary = {}
 static var _shaders: Dictionary = {}
@@ -281,6 +292,11 @@ static func look(id: String) -> Dictionary:
 		var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(LOOK_PATH))
 		if v is Dictionary:
 			_look = v
+			if FileAccess.file_exists(GRADE_PATH):
+				var gv: Variant = JSON.parse_string(FileAccess.get_file_as_string(GRADE_PATH))
+				if gv is Dictionary:
+					for k: String in (gv as Dictionary):
+						if _look.has(k) and gv[k] is Dictionary: _look[k] = (_look[k] as Dictionary).merged({"grade": gv[k]})
 	return _look.get(id, {})
 
 ## A colour for a shader value without a source_color hint (sky bands, haze): linear on Mobile / Forward+. The

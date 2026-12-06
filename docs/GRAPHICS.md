@@ -27,6 +27,8 @@ Override for testing with `-- --tier=pc|mobile|web` (and the matching `--renderi
 | Lava / water | slow churn / ripple highlights on the void plane and flat seas | same | colour only |
 | Cloud layer | `shaders/clouds.gdshader`: one 720 m quad at 78 m, value-noise blobs with a crisp edge drifting ~1.7 m/s, tinted by sun / fog colour, faded before the far plane and when the camera is high | same | off (the baked web clouds stay) |
 
+Per-arena grade: `godot/data/extra/map_grade.json` (kept apart from `map_look.json`, which `npm run map-decor` regenerates) sets exposure, contrast, saturation, shadow / mid-tone split-tone colours, glow strength (HIGH) and a sun tint per arena (volcano, chasm, beach, ice, candy, moon base, haunted, ...). `MapBuilder.look()` merges it in as `grade`; `_grade` and `setup_sun` read it on MID and HIGH only, so LOW pays nothing. Picture (left before, right after: volcano, candy, moon base, beach): `docs/style/godot-grade-before-after.png`.
+
 Fighter outline pictures: `docs/style/godot-outline-arena-before.png` / `-after.png` and `-farm-` (HIGH). The outline costs one extra pass over the fighters' triangles (a few thousand vertices per fighter); on MID it is the first thing to turn off if frame time suffers (Settings toggle).
 
 Tried and dropped: Godot height fog and aerial perspective (with depth fog at density 1 they wash the pastel sky and the
