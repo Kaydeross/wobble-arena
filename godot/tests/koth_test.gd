@@ -27,6 +27,7 @@ func _run() -> void:
 	_relocation()
 	_clock()
 	_wiring()
+	_net()
 	await _view()
 	print("KOTH %s" % ("ok" if fails == 0 else "FAILED %d" % fails))
 	quit(0 if fails == 0 else 1)
@@ -242,7 +243,7 @@ func _clock() -> void:
 
 func _wiring() -> void:
 	for m: String in ["koth", "kothteam"]:
-		check(ModeRules.PLAYABLE.has(m) and ModeRules.OFFLINE_ONLY.has(m), "%s is playable (offline only for now)" % m)
+		check(ModeRules.PLAYABLE.has(m) and not ModeRules.OFFLINE_ONLY.has(m), "%s is playable and online" % m)
 		check(content.modes.has(m) and bool(content.modes[m].get("koth", false)), "%s is in modes.json" % m)
 		check(ModeRules.maps_for(m).size() == ModeRules.KOTH_MAPS.size(), "%s lists its maps" % m)
 		check(ModeRules.preset_limit(m, content.modes) == 0, "%s: no K.O. limit" % m)
@@ -287,3 +288,73 @@ func _view() -> void:
 	tv.queue_free(); view.queue_free()
 	await process_frame
 	t.dispose()
+
+func _net() -> void:
+	for m: String in ["koth", "kothteam"]:
+		check(NetMatch.GODOT_MODES.has(m), "%s is an app-only online mode" % m)
+		check(HostSession.online_modes().has(m), "%s is in the Host sheet" % m)
+		var hs := HostSession.new()
+		check(hs.net_mode(m) == "classic", "%s: a web client plays Classic (net_mode)" % m)
+		check(NetMatch.play_mode(content.modes, {"mode": m}) == "classic", "%s: no gmode = Classic (play_mode)" % m)
+		check(NetMatch.play_mode(content.modes, {"mode": "classic", "gmode": m}) == m, "%s: a Godot guest plays it from gmode" % m)
+		hs.mode_id = m
+		var rs := hs.rule_snap()
+		check(rs["mode"] == "classic" and rs["gmode"] == m and (rs.has("gteam") == (m == "kothteam")), "%s: rules %s" % [m, rs])
+	# the host's state reaches a guest that only counts down
+	var host := _sim("crossroads")
+	var guest := _sim("crossroads")
+	var kh := _k(host)
+	var kg := _k(guest)
+	guest.combat.rules.remote = true
+	_park(host); _park(guest)
+	kh._relocate()
+	kh.pts[0] = 12.3; kh.pts[2] = 30.0; kh.clock = 211.4
+	kg.apply_net(kh.net_state())
+	check(kg.center.is_equal_approx(Vector3(snappedf(kh.center.x, 0.01), snappedf(kh.center.y, 0.01), snappedf(kh.center.z, 0.01))), "the guest has the host's zone")
+	check(absf(kg.radius - kh.radius) < 0.011 and kg.moves == 1 and absf(kg.clock - 211.4) < 0.11, "radius, moves and clock")
+	check(absf(float(kg.pts[0]) - 12.3) < 0.11 and absf(float(kg.pts[2]) - 30.0) < 0.11 and kg.pts.size() == kh.pts.size(), "points per slot %s" % [kg.pts])
+	var moved := false
+	for e: Dictionary in guest.combat.events:
+		if e["type"] == "koth" and e["kind"] == "move": moved = true
+	check(moved, "the guest gets a move event (ring + toast)")
+	guest.combat.events.clear()
+	var c1 := kg.center
+	for i in int(50.0 / DT): guest.step(DT)
+	check(kg.center == c1 and kg.moves == 1 and not guest.combat.rules.match_over, "a guest never moves the zone or ends the match by itself")
+	check(kg.next_move == 0.0 and kg.clock < 211.4 - 49.0, "...but its clocks run down")
+	# a guest standing alone in the zone sees its own points climb between host states
+	guest.combat.rules.remote = true
+	_at(guest, guest.player, kg.center)
+	var p0 := float(kg.pts[guest.player.net_slot if guest.player.net_slot >= 0 else guest.fighters.find(guest.player)])
+	_run_steps(guest, 2.0)
+	var pi := kg.side_of(guest.player)
+	check(float(kg.pts[pi]) > p0 + 1.5, "local count-up between host states (%.2f -> %.2f)" % [p0, float(kg.pts[pi])])
+	# junk
+	var before := kg.net_state()
+	kg.apply_net([1, 2])
+	kg.apply_net(["a", "b", "c", "d", "e", "f", "g"])
+	check(kg.net_state() == before, "short or non-numeric state is ignored")
+	kg.apply_net([1e9, -1e9, 1e9, 1e9, 1e9, 1e9, 1e9, 1e9, -5.0])
+	check(absf(kg.center.x) <= 500.0 and kg.radius <= 30.0 and kg.clock <= KothRules.CLOCK_TIME and float(kg.pts[1]) <= KothRules.WIN_POINTS and float(kg.pts[1]) >= 0.0, "wild numbers are clamped")
+	# online free for all: points belong to net slots, not list positions
+	host.combat.net_started = true
+	var order: Array = host.fighters.duplicate()
+	for i in order.size(): (order[i] as FighterState).net_slot = order.size() - 1 - i      # slots in the reverse order
+	_at(host, host.player, kh.center)
+	for f: FighterState in host.fighters:
+		if f != host.player: _at(host, f, _far(host, kh.center, 0))
+	_run_steps(host, 2.0)
+	var slot := host.player.net_slot
+	check(kh.holder == slot and float(kh.pts[slot]) > 1.5, "online free for all scores per net slot (slot %d: %s)" % [slot, kh.pts])
+	check(kh.fighter_of(slot) == host.player, "fighter_of(slot) finds the fighter")
+	# a guest's ghost on the host counts and wins for its slot
+	var ghost: FighterState = null
+	for f: FighterState in host.fighters:
+		if f != host.player: ghost = f; break
+	ghost.is_ghost = true
+	_at(host, host.player, _far(host, kh.center, 1))
+	_at(host, ghost, kh.center)
+	kh.pts[ghost.net_slot] = KothRules.WIN_POINTS - 0.5
+	_run_steps(host, 1.0)
+	check(host.combat.rules.match_over and host.combat.rules.winner == ghost, "a ghost (a guest on the host) can win; the winner is its fighter")
+	host.dispose(); guest.dispose()

@@ -62,7 +62,7 @@ function runGodot(script, args, tag) {
 }
 
 let host = null, peer = null, peer2 = null;
-const MODES = ['tdm', 'deathmatch', 'sudden', 'chaos', 'explosive', 'lowg', 'gungame'];
+const MODES = ['tdm', 'deathmatch', 'sudden', 'chaos', 'explosive', 'lowg', 'gungame', 'koth', 'kothteam'];
 const r2 = v => +v.toFixed(2);
 
 // a guest in Node that streams its own S (standing still) and records the room messages
@@ -101,7 +101,7 @@ async function modesRoom(url) {
     console.log(`B ${want}: rules ${JSON.stringify(R)} limit ${S.limit}`);
     if (webMode) assert.ok(R.mode === want && !R.gmode, want + ' is a web mode: rules.mode');
     else assert.ok(R.mode === 'classic' && R.gmode === want, want + ': mode classic for the web, gmode for Godot');
-    if (want === 'tdm' || want === 'chaos') assert.deepEqual(R.gteam, [0, 1, 0, 1], want + ' sides by slot');
+    if (want === 'tdm' || want === 'chaos' || want === 'kothteam') assert.deepEqual(R.gteam, [0, 1, 0, 1], want + ' sides by slot');
     if (want === 'lowg') assert.equal(R.grav, 0.15, 'Moon Drift gravity');
     if (want === 'explosive') assert.equal(R.hp, 300, 'Explosive health'); else assert.equal(R.hp, 150, 'host health');
     assert.ok(R.kb === 1.5 && R.crate === 'fast', 'host rules kept');
@@ -143,6 +143,9 @@ async function modesRoom(url) {
   console.log('B results ' + results.join(' '));
   const gmS = st.inbox.filter(x => x.m && x.m.t === 'gm' && x.m.k === 'st');
   assert.ok(gmS.length > 10 && gmS.some(x => x.m.ko.some(v => v >= 3)), 'gm state messages with the K.O.s');
+  const kh = gmS.filter(x => Array.isArray(x.m.kh));
+  assert.ok(kh.length > 4 && kh.every(x => x.m.kh.length >= 9 && x.m.kh.every(v => typeof v === 'number')), 'King of the Hill states (kh) in gm st: ' + kh.length);
+  assert.ok(kh.some(x => x.m.kh.slice(7).some(v => v >= 57)), 'a kh state carries the Node guest\'s points (they climbed from 57)');
   await peer.waitLine(/^DONE /, 30000);
   clearInterval(st.timer);
   gd.tx({ op: 'leave' }); gd.close();
@@ -161,7 +164,7 @@ async function modesRoom(url) {
     const l = modeL[i];
     assert.ok(new RegExp('mode=' + m + ' ').test(l), 'the Godot guest plays ' + m + ': ' + l);
     if (!['explosive', 'gungame'].includes(m)) assert.ok(/remote=true/.test(l), m + ': the host decides the end: ' + l);
-    if (m === 'tdm' || m === 'chaos') assert.ok(/teams=[1-9]\d* team=0 /.test(l), m + ': the Godot guest (slot 2) is on side 0: ' + l);
+    if (m === 'tdm' || m === 'chaos' || m === 'kothteam') assert.ok(/teams=[1-9]\d* team=0 /.test(l), m + ': the Godot guest (slot 2) is on side 0: ' + l);
     if (m === 'lowg') assert.ok(/grav=0\.15/.test(l), 'Moon Drift gravity on the guest: ' + l);
     if (m === 'explosive') assert.ok(/maxhp=225 /.test(l), 'Explosive health (300 x Scamp 0.75) on the guest: ' + l);
     else assert.ok(/maxhp=112 /.test(l), 'host health (150 x Scamp 0.75) on the guest: ' + l);

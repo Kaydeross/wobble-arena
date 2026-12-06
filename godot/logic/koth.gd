@@ -5,7 +5,9 @@ extends RefCounted
 ## 1 point per second; two or more sides inside = contested, nobody scores. WIN_POINTS ends the match for that side. Every
 ## MOVE_EVERY seconds the zone relocates to another open spot and shrinks (RADIUS_STEP, down to MIN_RADIUS). Fallback clock
 ## CLOCK_TIME: the side with the most points wins; level: more K.O.s; still level: the player's side loses.
-## Host-authoritative (c.net_started: a guest never runs update()).
+## Online it is host-authoritative: the host (and offline play) runs update(); a guest (`ModeRules.remote`) only counts the
+## clocks down for display and takes over the host's `net_state()` every second (`gm` "st" `kh`, docs/PROTOCOL.md 6.3) and at
+## once whenever the zone warns or moves. Free-for-all scores are per net slot online, per fighter index offline.
 ## Events (combat.ev): {"type": "toast", "text"} on a move, {"type": "koth", "kind": "move"|"warn", "x", "z"}.
 ## Owned by ModeRules (`koth`, like `ctf`).
 
@@ -58,13 +60,23 @@ static func pick_spots(map: Dictionary, p_solids: Array, p_ring_out_y: float) ->
 					out.append(Vector3(x, t + 0.01, z)); break
 	return out
 
-## The number of scoring sides (teams, or fighters in free for all).
+## The number of scoring sides: two teams (Combat.teams is the SIZE of a side, the team ids are 0 and 1), or every fighter.
 func side_count() -> int:
-	return combat.teams if combat.teams > 0 else combat.fighters.size()
+	return 2 if combat.teams > 0 else combat.fighters.size()
 
-## Which side `f` scores for.
+## Which side `f` scores for: its team, or in free for all its net slot online / its place in the fighter list offline.
 func side_of(f: FighterState) -> int:
-	return f.team if combat.teams > 0 else combat.fighters.find(f)
+	if combat.teams > 0: return f.team
+	return f.net_slot if combat.net_started and f.net_slot >= 0 else combat.fighters.find(f)
+
+## The fighter a free-for-all score index belongs to (null: nobody plays that slot).
+func fighter_of(s: int) -> FighterState:
+	for f: FighterState in combat.fighters:
+		if side_of(f) == s: return f
+	return null
+
+func _grow(n: int) -> void:
+	while pts.size() < n: pts.append(0.0)
 
 ## Put the zone on its first spot (match start). Called once the map and its solids exist.
 func setup(map: Dictionary, p_solids: Array, p_ring_out_y: float) -> void:
@@ -74,11 +86,10 @@ func setup(map: Dictionary, p_solids: Array, p_ring_out_y: float) -> void:
 	radius = START_RADIUS; clock = CLOCK_TIME; next_move = MOVE_EVERY; moves = 0; timeout = false; holder = -1
 	inside = []; _warned = false; _score_acc = 0.0
 	pts = []
-	pts.resize(side_count())
-	pts.fill(0.0)
+	_grow(side_count())
 
-func _counts(f: FighterState) -> bool:
-	return not f.dead and not f.elim and not f.left and not f.is_ghost
+func _counts(f: FighterState) -> bool:                      ## online a guest's ghost on the host counts too
+	return not f.dead and not f.elim and not f.left
 
 ## Is `f` inside the zone now?
 func in_zone(f: FighterState) -> bool:
@@ -92,16 +103,23 @@ func in_zone(f: FighterState) -> bool:
 func update(dt: float) -> void:
 	var c := combat
 	var r := c.rules
-	if r.match_over or c.net_started: return
+	if r.match_over: return
 	clock = maxf(0.0, clock - dt)
-	next_move -= dt
+	next_move = maxf(0.0, next_move - dt) if r.remote else next_move - dt
 	if next_move <= WARN_BEFORE and not _warned:
 		_warned = true
 		c.ev({"type": "koth", "kind": "warn", "x": center.x, "z": center.z})
 		c.ev({"type": "toast", "text": tr("The hill is about to move!")})
+	if r.remote:                                               # a guest: the host moves the zone, scores and ends the match
+		_scan()
+		if holder >= 0:
+			_grow(holder + 1)
+			pts[holder] = minf(WIN_POINTS - 0.01, pts[holder] + dt)   # only until the next `net_state` corrects it
+		return
 	if next_move <= 0.0: _relocate()
 	_scan()
-	if holder >= 0 and holder < pts.size():
+	if holder >= 0:
+		_grow(holder + 1)
 		pts[holder] += dt
 		if pts[holder] >= WIN_POINTS:
 			pts[holder] = WIN_POINTS
@@ -133,13 +151,15 @@ func _relocate() -> void:
 func side_fighter(s: int) -> FighterState:
 	if combat.teams > 0:
 		for f: FighterState in combat.fighters:
-			if f.team == s and not f.left and not f.is_ghost: return f
+			if f.team == s and not f.left: return f
 		return combat.fighters[0]
-	return combat.fighters[clampi(s, 0, combat.fighters.size() - 1)]
+	var f := fighter_of(s)
+	return f if f != null else combat.fighters[0]
 
 func _side_ko(s: int) -> int:
 	if combat.teams > 0: return combat.rules.team_ko(s)
-	return combat.fighters[s].ko
+	var f := fighter_of(s)
+	return f.ko if f != null else 0
 
 func _player_side() -> int:
 	for f: FighterState in combat.fighters:
@@ -152,9 +172,10 @@ func _time_up() -> void:
 	timeout = true
 	var best := -1
 	var bp := -1.0
+	if pts.is_empty(): _grow(1)
 	var tie := false
 	for s in pts.size():
-		if combat.teams == 0 and (combat.fighters[s].left or combat.fighters[s].is_ghost): continue
+		if combat.teams == 0 and (fighter_of(s) == null or fighter_of(s).left): continue
 		var p: float = pts[s]
 		if p > bp + 0.001: bp = p; best = s; tie = false
 		elif absf(p - bp) <= 0.001: tie = true
@@ -192,6 +213,7 @@ func _clock_text() -> String:
 
 ## "HILL  Blue 12/60   Moves 0:31   4:31" (teams) / "HILL  You 12/60 · Bot 3 15   Moves 0:31   4:31" (free for all).
 func hud_text() -> String:
+	_grow(side_count())
 	var mv := maxi(0, ceili(next_move))
 	var moves_txt := tr("Moves in %d") % mv
 	var lead := -1
@@ -207,3 +229,31 @@ func hud_text() -> String:
 		var mine_p := int(pts[me]) if me >= 0 and me < pts.size() else 0
 		line = tr("HILL  You %d  Best %d /%d") % [mine_p, int(lp), int(WIN_POINTS)]
 	return line + "   " + moves_txt + "   " + _clock_text()
+
+# ============================== online ==============================
+
+## What a host sends in `gm` "st" (key `kh`): [cx, cy, cz, radius, clock, next_move, moves, pts...] (docs/PROTOCOL.md 6.3).
+func net_state() -> Array:
+	var a: Array = [snappedf(center.x, 0.01), snappedf(center.y, 0.01), snappedf(center.z, 0.01), snappedf(radius, 0.01),
+		snappedf(clock, 0.1), snappedf(next_move, 0.1), moves]
+	for p: float in pts: a.append(snappedf(p, 0.1))
+	return a
+
+## A guest takes over the host's state (never trusts the sizes: clamps and ignores junk).
+func apply_net(a: Array) -> void:
+	if a.size() < 7: return
+	for v: Variant in a:
+		if not (v is float or v is int): return
+	var nc := Vector3(clampf(float(a[0]), -500.0, 500.0), clampf(float(a[1]), -200.0, 500.0), clampf(float(a[2]), -500.0, 500.0))
+	var moved := absf(nc.x - center.x) > 0.01 or absf(nc.z - center.z) > 0.01
+	center = nc; radius = clampf(float(a[3]), MIN_RADIUS * 0.5, 30.0)
+	clock = clampf(float(a[4]), 0.0, CLOCK_TIME); next_move = clampf(float(a[5]), 0.0, MOVE_EVERY)
+	moves = clampi(int(a[6]), 0, 1000)
+	var n := mini(a.size() - 7, 32)
+	_grow(n)
+	for k in n: pts[k] = clampf(float(a[7 + k]), 0.0, WIN_POINTS)
+	if moved:
+		_warned = false
+		combat.ev({"type": "koth", "kind": "move", "x": center.x, "z": center.z})
+		combat.ev({"type": "toast", "text": tr("The hill moved!")})
+	_scan()

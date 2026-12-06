@@ -166,7 +166,7 @@ func is_host() -> bool:
 func net_mode(m: String) -> String:
 	if arcade and m == "construction": return "construction"
 	var md: Dictionary = data("modes").get(m, {})
-	if md.is_empty() or md.get("teams") or m in ModeRules.OFFLINE_ONLY: return "classic"
+	if md.is_empty() or md.get("teams") or md.get("koth") or m in ModeRules.OFFLINE_ONLY: return "classic"
 	return m
 
 ## Modes the Host sheet offers (ModeRules.PLAYABLE without the Practice Range and Capture the Flag, which is offline only).

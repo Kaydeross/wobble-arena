@@ -1148,7 +1148,8 @@ func _update_mode_ui(delta: float) -> void:
 	var vs := get_viewport().get_visible_rect().size
 	var ins := SafeArea.insets(get_viewport())
 	var board := session == null and sim.combat.teams > 0 and spectating == null and sim.combat.rules.ctf == null and sim.combat.rules.koth == null   # Capture the Flag / King of the Hill: the mode line stands in for the score
-	var t := sim.combat.rules.hud_text(sim.player, not board) if session == null else ""
+	var kh := sim.combat.rules.koth
+	var t := sim.combat.rules.hud_text(sim.player, not board) if session == null else (kh.hud_text() if kh != null and not sim.combat.rules.match_over else "")
 	if _mode_l.text != t: _mode_l.text = t
 	_mode_l.visible = t != ""
 	_mode_l.reset_size()

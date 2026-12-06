@@ -209,6 +209,7 @@ func mode_state() -> Dictionary:
 		var f := slot_fighter(k)
 		ko.append(f.ko if f != null else 0); dt.append(int(f.st["deaths"]) if f != null else 0); gg.append(f.gg_rung if f != null else 0)
 	var m := {"t": "gm", "k": "st", "ko": ko, "dt": dt, "gg": gg}
+	if combat.rules.koth != null: m["kh"] = combat.rules.koth.net_state()      # King of the Hill: the zone and every side's points
 	return m
 
 ## A guest's message, already guarded and stamped by HostSession (netHandle on the host).
@@ -240,6 +241,8 @@ func on_event(e: Dictionary) -> void:
 			var c2: Dictionary = e["crate"]
 			var f: FighterState = e.get("f")
 			if c2.has("cid") and f != null and not f.is_ghost: _send({"t": "take", "cid": c2["cid"]})
+		"koth":                       # the zone warned / moved: tell the guests now rather than at the next 1 Hz state
+			_send(mode_state())
 		"chaos_warn":
 			_send({"t": "gm", "k": "cw", "id": e["id"], "fl": str(combat.rules.chaos.get("floor", ""))})
 		"chaos":

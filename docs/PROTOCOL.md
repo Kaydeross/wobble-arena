@@ -478,7 +478,7 @@ level (an old build would ignore `rules.nz` and its shots would use the classic 
 | `welcome` | `rsm: 1` | Host migration: this host carries the running match on; keep the arena and wait for `start`. |
 | `roster` entries, `slots` entries | `gd: 2` | That player is a Godot client (a Godot host marks web players in its lobby). |
 | `roster` | `rl` | The Godot host's rules for the lobby line: `{want, mode, lim, hp, grav, kb, crate, inf, dyn, map}` (`want` = the host's pick, `mode` = what plays). |
-| `start.rules` | `gmode` | An app-only mode the Godot clients play (`mode` stays the web fallback, Classic): `tdm`, `deathmatch`, `sudden`, `chaos`, `lowg`, `duel`, `t2`, `t3`, `t4`, and (`6.4`) `construction` for an Arcade co-op room (`NetMatch.GODOT_MODES`). Sent only when every guest said `gd`. |
+| `start.rules` | `gmode` | An app-only mode the Godot clients play (`mode` stays the web fallback, Classic): `tdm`, `deathmatch`, `sudden`, `chaos`, `lowg`, `duel`, `t2`, `t3`, `t4`, `koth`, `kothteam` (`6.6`), and (`6.4`) `construction` for an Arcade co-op room (`NetMatch.GODOT_MODES`). Sent only when every guest said `gd`. |
 | `start.rules` | `nz` | Unified combat rules: the host sets it at match start only when `web_guests()` is empty (every peer is a Godot client). Both sides set `Combat.net_zones` from it, which turns on the body-part zones table and the Godot balance/tuning overlay (docs/DAMAGE.md). Omitted = the classic web rule. A web guest who tries to join a running `nz` match gets `kick {msg}` (no mid-match fallback); in the lobby a web guest may join and the next match omits `nz`. |
 | `start.rules` | `dest` | Breakable cover (`6.5`, docs/DESTRUCTIBLE.md): `true` when the host latched it at match start (an all-app room, `nz` on, a supported arena, not an Arcade run / offline-only mode). Omitted = no breakables. Every peer picks the same components from `rules.dseed` (`Destruct.plan_for`, seed `Dynamics.hash32(dseed, 17, 0, 0)`). A web guest who tries to join a running `dest` room gets `kick {msg}`; in the lobby a web guest switches it off for the next match. |
 | `start.rules` | `gteam` | Team modes: the side (0 blue / 1 red) of every slot, `slot % 2`. |
@@ -600,6 +600,29 @@ only the host runs the respawn timers.
 - **No rubble:** the throwable-rubble overlay stays offline.
 
 ---
+
+## 6.6 King of the Hill (Godot only, additive)
+
+`koth` (free for all) and `kothteam` (two teams, `rules.gteam` = slot % 2) are app-only modes in `NetMatch.GODOT_MODES`:
+`rules.mode` stays `"classic"` for web clients, `rules.gmode` is `"koth"` / `"kothteam"` and is sent only when every guest
+said `gd` (6.3). One round zone sits on the floor; a side with someone alone inside scores 1 point per second, two or
+more sides inside = contested = nobody scores; the first side to 60 points wins, or the highest score when the 5:00 clock
+ends (tie: more K.O.s; still level: the host's side loses). Every 45 s the zone relocates (3 s warning) and shrinks. There
+is no K.O. limit (`limit` is 0).
+
+The **host decides everything** (`ModeRules.remote` on a guest): it positions the zone, counts the points, ends the match
+(`pend`, as in 3.2) and picks the relocation spot from its own `CombatRng`. A guest only counts the clocks down and its own
+points up for display and takes over the host's state:
+
+| `t` | Fields | Meaning |
+|---|---|---|
+| `gm` | `k: "st"`, ..., `kh: [cx, cy, cz, r, clock, next, moves, p0, p1, ...]` | The normal 1 Hz mode state (6.3) with `kh` added in a King of the Hill match: zone centre `x`, floor `y`, `z` (2 decimals), radius `r` (m), the 5:00 clock left (s), seconds to the next relocation, how many relocations happened, then the points of every side (1 decimal): per **net slot** in `koth`, per **team** (`[blue, red]`) in `kothteam`. A guest clamps every number and drops the array when it is shorter than 7 entries or holds a non-number. |
+| `gm` | the same `st` message, sent **at once** | Whenever the host's zone warns (3 s before it moves) or moves, so a guest sees the new zone without waiting for the next second. |
+
+Scoring counts a fighter that is alive and within the radius horizontally and 2.2 m vertically of the zone floor, a
+guest's ghost on the host included (positions come from its `S`). A K.O. or an elimination does not score. Nothing here
+changes `S`, `PROTO` or the web client: it never reads `kh`. Known limit: a host migration (`rs`) does not carry the
+zone, so the new host starts from the first zone with 0 points and a fresh 5:00 clock.
 
 ## 7. Known weaknesses
 
