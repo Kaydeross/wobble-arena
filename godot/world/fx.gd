@@ -27,6 +27,7 @@ const LABELS := [10, 20, 28]
 const SPECK_N := [0, 36, 72]
 const DENSITY := [0.4, 0.75, 1.0]
 const DMG_LIFE := 0.9
+const BIG_FORCE := 12.0              ## a hit at least this hard also sends a ground shockwave from the victim's feet
 const DUST := Color(0.95, 0.91, 0.83)
 
 ## Damage-number colour and size per body part (Combat.body_part; docs/DAMAGE.md). "" = whole body (splash, flame).
@@ -489,6 +490,7 @@ func _on_hit(e: Dictionary, f: FighterState) -> void:
 	puff(Vector3(f.chest_x, f.chest_y, f.chest_z), Color(1, 0.95, 0.8), 3, 2.8)
 	sparks(at, col, dmg, force)
 	if part == "head" and lv >= 1: ring(at, col, 0.72, 0.17, 0.8)
+	_hit_juice(at, f, dmg, force)
 	if world == null: return
 	var me: FighterState = world.sim.player
 	var a := attacker
@@ -505,6 +507,23 @@ func _on_hit(e: Dictionary, f: FighterState) -> void:
 		elif a.swing >= 0.0: s = 0.08
 		else: s = clampf(dmg * 0.0015, 0.0, 0.06)
 		world.add_shake(s)
+
+## Extra hit feel: a white-hot flash at the contact point, dust kicked up at the feet of a grounded victim, and on a big
+## knockback a flat shockwave ring (plus an echo and a dust ring above LOW). LOW pays for one flash blob and, on a big
+## hit only, one ring: no dust, no echo. Pooled particles only: no node or mesh is created.
+func _hit_juice(at: Vector3, f: FighterState, dmg: float, force: float) -> void:
+	var big := force >= BIG_FORCE
+	var fr := 0.2 + minf(dmg, 50.0) * 0.006 + (0.14 if big else 0.0)
+	blob(at, Vector3.ZERO, 0.07, fr * 0.5, fr, Color(1.0, 0.97, 0.85, 0.9), Color(1.0, 0.82, 0.45, 0.0))
+	var feet := Vector3(f.phys.px, f.phys.py + 0.08, f.phys.pz)
+	if lv >= 1 and f.phys.grounded and (force >= 6.0 or dmg >= 15.0):
+		dust(feet, [0, 4, 7][lv] + int(minf(force, 20.0) * 0.2), 1.6 + minf(force, 20.0) * 0.1)
+	if big:
+		var r := 2.0 + minf(force, 24.0) * 0.1
+		ring(feet, Color(1.0, 0.95, 0.8), r, 0.34, 0.8)
+		if lv >= 1:
+			ring(feet + Vector3(0, 0.02, 0), EMBER, r * 0.7, 0.24, 0.6)
+			dust(feet, [0, 6, 10][lv], 3.0 + minf(force, 24.0) * 0.1)
 
 func _on_ko(e: Dictionary) -> void:
 	var k: FighterState = e.get("killer")
