@@ -54,6 +54,7 @@ const DEFAULTS := {
 	"cloud_user": "",       # lower-case account the local profile was last synced with ("" = none / guest)
 	"kill_cam": true,       # short slow-mo replay after a fast K.O. you score (offline, world/kill_cam.gd)
 	"crosshair": true,      # the aiming dot in the middle of the screen (ui/hud.gd); the charged-melee ring still shows when off
+	"fighter_outline": true,  # a dark outline round every fighter on HIGH and MID effects (actors/wobbler.gd, shaders/fighter_outline.gdshader)
 	"enemy_arrows": true,   # small arrows at the screen edge point to living enemies that are off screen (ui/enemy_indicators.gd)
 	"chat": false,          # iOS ships with chat off: nothing is sent or shown
 	"blocked_names": "[]",  # lower-case player display names blocked on this device (autoload Safety)

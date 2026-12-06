@@ -818,6 +818,13 @@
   "fr": "Un salut net, puis un petit saut joyeux",
   "es": "Un saludo firme y un saltito alegre"
  },
+ "A dark outline round every fighter so they read against busy levels. Off on Low effects.": {
+  "zh_TW": "在每個角色周圍加上深色邊線，讓他們在場景中更顯眼。低特效時關閉。",
+  "zh_CN": "在每个角色周围加上深色边线，让他们在场景中更显眼。低特效时关闭。",
+  "ja": "ファイターの周りに暗い縁取りを入れて、背景が派手でも見やすくします。低エフェクトではオフ。",
+  "fr": "Un contour sombre autour de chaque combattant pour mieux les voir sur les niveaux chargés. Désactivé en effets bas.",
+  "es": "Un contorno oscuro alrededor de cada luchador para verlos mejor en niveles cargados. Desactivado con efectos bajos."
+ },
  "A dusty worksite stub for Construction mode. Scaffold towers, timber stacks, hazard barriers and a site office. Open edges, so one big swing can send you off the slab.": {
   "zh_TW": "建造模式用的塵土飛揚工地一角。有鷹架塔、木料堆、警戒柵欄與工地辦公室。邊緣開闊，一次大揮擊就能把你打出混凝土板外。",
   "zh_CN": "建造模式用的尘土飞扬工地一角。有脚手架塔、木料堆、警示栏杆与工地办公室。边缘开阔，一次大挥击就能把你打出混凝土板外。",
@@ -3904,6 +3911,13 @@
   "ja": "視野角",
   "fr": "Champ de vision",
   "es": "Campo de visión"
+ },
+ "Fighter outline": {
+  "zh_TW": "角色邊線",
+  "zh_CN": "角色边线",
+  "ja": "ファイターの縁取り",
+  "fr": "Contour des combattants",
+  "es": "Contorno de luchadores"
  },
  "Files app > On My iPhone > Wobblers Arena > soak": {
   "zh_TW": "檔案 App > 我的 iPhone > Wobblers Arena > soak",
