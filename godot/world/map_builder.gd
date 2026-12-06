@@ -614,6 +614,11 @@ static func _add_backdrop(root: Node3D, map: Dictionary) -> void:
 	v.name = "Void"
 	v.mesh = vp
 	v.material_override = material(int(map.get("voidColor", 0xa9d6e5)))
+	if gfx_q() >= 1:                                   # MID / HIGH: depth and soft mottling (shaders/void_plane.gdshader)
+		var vm := ShaderMaterial.new()
+		vm.shader = load("res://shaders/void_plane.gdshader")
+		vm.set_shader_parameter("base", hex(int(map.get("voidColor", 0xa9d6e5))))
+		v.material_override = vm
 	v.position.y = VOID_Y
 	v.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(v)
@@ -917,7 +922,7 @@ static func decor_material(kind: int, fog: bool, em: float, receive := true, ani
 		if q >= 1:
 			code += "\tc = mix(c, haze_col, 0.1 * smoothstep(150.0, 380.0, length(wpos.xz)));\n"
 	if anim:
-		code += DECOR_LIQUID
+		code += DECOR_LIQUID_RICH if q >= 1 else DECOR_LIQUID
 	if lit:
 		code += "\tvec3 n = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));\n\tNORMAL = dot(n, VERTEX) > 0.0 ? -n : n;\n\tROUGHNESS = 0.95;\n\tEMISSION = c * emission;\n"
 	code += "\tALBEDO = c;\n"
@@ -969,12 +974,35 @@ void vertex() {
 """
 
 ## Lava (flag 3): slow bright / dark churn, emissive. Water (flag 4): soft moving ripple highlights. Cheap sines only.
+## LOW keeps the simple version; MID / HIGH (DECOR_LIQUID_RICH) get a dark crust with thin hot veins (HDR: they bloom on
+## HIGH) and water with two ripple scales, sparkles and a fresnel lift toward the haze colour at grazing angles.
 const DECOR_LIQUID := """	if (vflag > 2.5 && vflag < 3.5) {
 		float n = sin(wpos.x * 0.21 + TIME * 0.6) * sin(wpos.z * 0.19 - TIME * 0.45) + 0.5 * sin((wpos.x - wpos.z) * 0.55 + TIME * 1.3);
 		c *= 0.82 + 0.3 * (n * 0.5 + 0.5);
 	} else if (vflag > 3.5) {
 		float n = sin(wpos.x * 0.35 + TIME * 0.8) + sin(wpos.z * 0.29 - TIME * 0.6) + sin((wpos.x + wpos.z) * 0.6 + TIME * 1.1);
 		c = mix(c, c * 1.18 + 0.035, smoothstep(1.6, 2.6, n) * wind);
+	}
+"""
+
+const DECOR_LIQUID_RICH := """	if (vflag > 2.5 && vflag < 3.5) {
+		vec2 p = wpos.xz;
+		vec2 q = p + 3.0 * vec2(sin(p.y * 0.11 + TIME * 0.2), cos(p.x * 0.13 - TIME * 0.17));
+		float r1 = abs(sin(q.x * 0.23 + sin(q.y * 0.17 + TIME * 0.15) * 1.6));
+		float r2 = abs(sin(q.y * 0.19 - sin(q.x * 0.21 - TIME * 0.12) * 1.4));
+		float veins = smoothstep(0.2, 0.0, min(r1, r2));
+		float n = sin(p.x * 0.21 + TIME * 0.6) * sin(p.y * 0.19 - TIME * 0.45) + 0.5 * sin((p.x - p.y) * 0.55 + TIME * 1.3);
+		c *= 0.5 + 0.34 * (n * 0.5 + 0.5);
+		c = mix(c, vec3(1.0, 0.42, 0.07) * (1.0 + 0.5 * (n * 0.5 + 0.5)), veins);
+	} else if (vflag > 3.5) {
+		vec2 p = wpos.xz;
+		float n = sin(p.x * 0.35 + TIME * 0.8) + sin(p.y * 0.29 - TIME * 0.6) + sin((p.x + p.y) * 0.6 + TIME * 1.1);
+		float n2 = sin(p.x * 1.3 - TIME * 1.7) * sin(p.y * 1.1 + TIME * 1.4);
+		vec3 vw = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+		float fres = pow(1.0 - clamp(vw.y, 0.0, 1.0), 3.0);
+		c = mix(c, c * 1.18 + 0.035, smoothstep(1.6, 2.6, n));
+		c += vec3(0.5) * smoothstep(0.8, 0.98, n2) * (0.4 + 0.6 * smoothstep(1.0, 2.2, n));
+		c = mix(c, haze_col, fres * 0.4);
 	}
 """
 

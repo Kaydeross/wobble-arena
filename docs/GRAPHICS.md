@@ -24,8 +24,10 @@ Override for testing with `-- --tier=pc|mobile|web` (and the matching `--renderi
 | Far scenery | web `farPatch` (darker foot, lighter top) + up to 10 % fade toward the fog colour from 150 to 380 m (aerial perspective) | same | `farPatch` only |
 | Moving scenery | balloons, ships, blimps, asteroids, turbines, smoke move (vertex shader) | same | same (a few hundred vertices: free) |
 | Leaf wind | far leaves (web `farPatch` sway) and level tree canopies | same | still |
-| Lava / water | slow churn / ripple highlights on the void plane and flat seas | same | colour only |
+| Lava / water / void | lava: dark crust with thin hot veins (HDR, they bloom on HIGH) and slow churn; water: two ripple scales, sparkles, fresnel lift toward the haze colour; the native void plane (maps without decor): `shaders/void_plane.gdshader`, darker under the arena, lifting toward the horizon, soft mottling (`DECOR_LIQUID_RICH`) | same | the old simple churn / ripple, flat void |
 | Cloud layer | `shaders/clouds.gdshader`: one 720 m quad at 78 m, value-noise blobs with a crisp edge drifting ~1.7 m/s, tinted by sun / fog colour, faded before the far plane and when the camera is high | same | off (the baked web clouds stay) |
+
+Liquids picture (left before, right after: volcano, pirate, beach, custom): `docs/style/godot-liquid-before-after.png`. Cost: a few sines per pixel on the lava / water planes only, no new nodes or meshes.
 
 Per-arena grade: `godot/data/extra/map_grade.json` (kept apart from `map_look.json`, which `npm run map-decor` regenerates) sets exposure, contrast, saturation, shadow / mid-tone split-tone colours, glow strength (HIGH) and a sun tint per arena (volcano, chasm, beach, ice, candy, moon base, haunted, ...). `MapBuilder.look()` merges it in as `grade`; `_grade` and `setup_sun` read it on MID and HIGH only, so LOW pays nothing. Picture (left before, right after: volcano, candy, moon base, beach): `docs/style/godot-grade-before-after.png`.
 
