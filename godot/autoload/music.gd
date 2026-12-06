@@ -17,6 +17,14 @@ const DIR := "res://audio/music/"
 const TRACKS: PackedStringArray = ["menu", "match_low", "match_mid", "match_high"]
 const BARS := 4
 const BUS := "Music"
+## AI-made songs (Google Flow, docs/AI_ASSETS.md). Full-length songs, not 4-bar loops: each plays through and crossfades into
+## its own start before it ends, so no loop point has to be cut. Off in headless test runs and with Settings `ai_music` false.
+const AI_DIR := "res://audio/music_ai/"
+const AI_SONGS := {"ai_menu": "mus_menu", "ai_calm": "mus_arena_calm", "ai_intense": "mus_arena_intense", "ai_outback": "mus_outback",
+	"ai_construction": "mus_construction", "ai_kitchen": "mus_kitchen", "ai_podium": "mus_podium", "ai_results": "mus_results"}
+const AI_PACK_SONG := {"construction": "ai_construction", "kitchen": "ai_kitchen", "australia": "ai_outback"}
+const SONG_XFADE := 3.0             ## a song crossfades into its own start over its last few seconds (s)
+const SONG_SWITCH := 1.5            ## crossfade when the scene asks for a different song (s)
 const XFADE := 0.35                ## crossfade between loops at a bar line (s)
 const FADE_IN := 1.5
 const FADE_OUT := 0.7
@@ -29,6 +37,9 @@ var intensity := 0.0               ## 0..1, smoothed
 var track := ""                    ## the loop playing now ("" = none)
 var want := ""                     ## the loop to switch to on the next bar line
 var auto := true                   ## follow the scene by itself (tests turn it off and call set_mood / set_intensity)
+var theme := ""                    ## the pack of the running match ("" = a plain arena): picks the song
+var won := false                   ## the local player won the match just ended: results play the podium song
+var ai_music := true               ## use the AI songs where they loaded
 var duck_db := 0.0                 ## the duck requested right now (dB, <= 0): added on top of `music_volume`
 var _duck_left := 0.0              ## seconds left in the current duck
 var _duck_now := 0.0               ## the duck actually applied to the bus (ramps out over DUCK_RELEASE)
@@ -48,6 +59,15 @@ func _ready() -> void:
 			continue
 		if s is AudioStreamOggVorbis: (s as AudioStreamOggVorbis).loop = true
 		streams[n] = s
+	ai_music = not _headless and bool(Settings.get_value("ai_music", true))
+	if ai_music:
+		for k: String in AI_SONGS:
+			var a: AudioStream = load(AI_DIR + String(AI_SONGS[k]) + ".ogg")
+			if a == null:
+				push_warning("Music: missing song " + k)
+				continue
+			if a is AudioStreamOggVorbis: (a as AudioStreamOggVorbis).loop = false
+			streams[k] = a
 	if AudioServer.get_bus_index(BUS) < 0:
 		AudioServer.add_bus()
 		var b := AudioServer.bus_count - 1
@@ -83,8 +103,15 @@ func duck(db := -6.0, seconds := 0.45) -> void:
 ## The loop the current mood and intensity call for. Tier thresholds have a gap (0.38 up / 0.30 down, 0.70 / 0.62)
 ## so the music doesn't flip back and forth around a boundary.
 func pick_track() -> String:
-	if mood == "menu": return "menu"
+	var ai := ai_music and streams.has("ai_menu") and streams.has("ai_calm")
+	if mood == "menu": return "ai_menu" if ai else "menu"
+	if mood == "results": return ("ai_podium" if won and streams.has("ai_podium") else "ai_results") if ai and streams.has("ai_results") else "menu"
 	if mood != "match": return ""
+	if ai:
+		var pk := String(AI_PACK_SONG.get(theme, ""))
+		if pk != "" and streams.has(pk): return pk
+		var hot := intensity >= (0.62 if track == "ai_intense" else 0.7)
+		return "ai_intense" if hot and streams.has("ai_intense") else "ai_calm"
 	var tier: int = TRACKS.find(track) - 1 if track.begins_with("match") else 0
 	if tier <= 0: tier = 0 if intensity < 0.38 else (1 if intensity < 0.7 else 2)
 	elif tier == 1: tier = 0 if intensity < 0.30 else (2 if intensity >= 0.7 else 1)
@@ -96,7 +123,9 @@ func _process(delta: float) -> void:
 	if auto: _follow_scene()
 	intensity += (_target_i - intensity) * minf(1.0, delta * 0.8)       # glides over a couple of seconds, like the web
 	want = pick_track()
-	if want == track: return
+	if want == track:
+		_song_loop()
+		return
 	var p := _players[_cur]
 	if want == "":
 		_fade(_cur, SILENT_DB, FADE_OUT, true)
@@ -104,6 +133,9 @@ func _process(delta: float) -> void:
 		return
 	if track == "" or not p.playing:
 		_start(want, 0.0, FADE_IN)
+		return
+	if want.begins_with("ai_") or track.begins_with("ai_"):       # songs have no bar grid worth waiting for
+		_start(want, 0.0, SONG_SWITCH)
 		return
 	var loop_len: float = (streams[track] as AudioStream).get_length() if streams.has(track) else 0.0
 	if loop_len <= 0.0:
@@ -116,6 +148,17 @@ func _process(delta: float) -> void:
 	var next_bar := (int(floor(pos / bar)) + (1 if into > bar * 0.5 else 0)) % BARS
 	var nlen: float = (streams[want] as AudioStream).get_length() if streams.has(want) else 0.0
 	_start(want, next_bar * nlen / BARS, XFADE)
+
+## A playing song crossfades into its own start over its last SONG_XFADE seconds; one that stopped (e.g. after a pause) restarts.
+func _song_loop() -> void:
+	if not track.begins_with("ai_") or not streams.has(track): return
+	var p := _players[_cur]
+	if not p.playing:
+		if not p.stream_paused: _start(track, 0.0, SONG_SWITCH)
+		return
+	var len_s: float = (streams[track] as AudioStream).get_length()
+	var pos := p.get_playback_position() + AudioServer.get_time_since_last_mix()
+	if len_s - pos < SONG_XFADE: _start(track, 0.0, SONG_XFADE)
 
 ## Starts `trk` on the idle player at `from` seconds and crossfades over `fade` seconds.
 func _start(trk: String, from: float, fade: float) -> void:
@@ -169,8 +212,13 @@ func _follow_scene() -> void:
 		return
 	var m: MatchSim = sim
 	if m.combat.rules == null or m.combat.rules.match_over or s.get("_results") != null:
-		set_mood("menu")                            # the results screen keeps a results-friendly loop going
+		if m.combat.rules != null and m.combat.rules.match_over:
+			won = m.combat.rules.player_won(m.combat.rules.winner)
+		set_mood("results")                         # the results screen keeps a results-friendly song going
 		return
+	var mode := str(s.get("mode_id")) if s.get("mode_id") != null else ""
+	if mode == "": mode = str(Settings.get_value("mode", "classic"))
+	theme = "construction" if s.get("arcade") != null else PackRegistry.pack_of_mode(mode)
 	set_mood("match")
 	set_intensity(match_intensity(m))
 

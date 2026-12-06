@@ -18,3 +18,12 @@ Prompts are in the project audio brief (`wobblers-arena-audio-brief.md`). Each h
 ## Loop cutting (2026-12-05)
 
 `tools/cut-loop.py` (experimental) tried to cut an 8-bar loop from "Brawler Menu Bounce". It could not find a trustworthy seam: Flow's songs evolve through the track instead of repeating exactly, and the tempo estimate disagreed with the prompt. Do not wire an AI song into `Music` as a loop until a person has listened to a cut and approved the seam. Better routes: ask Flow for a short loopable section or a stem pack and cut by ear, or use whole songs (not loops) for menus and results screens, where a crossfade at the end is fine.
+
+## Songs in the game (0.7.0, second build)
+
+The 8 Flow songs play in the game through `Music` (autoload) as whole songs, not cut loops: a song plays through and crossfades into its
+own start over its last 3 s, and a scene change crossfades over 1.5 s. This avoids picking loop points by ear.
+Scene to song: menus `mus_menu`; results `mus_results` (podium `mus_podium` after a win); arena matches `mus_arena_calm`, switching to
+`mus_arena_intense` when the fight heats up (same 0.7 / 0.62 hysteresis as the old tiers); Construction, Kitchen and Hey Mate matches use their own song; Ho Ho Ho
+(xmas) uses the arena songs. Settings key `ai_music` (default true, no UI yet) switches back to the old procedural loops, and headless test runs
+always use the old loops. UNTESTED by ear: the self crossfade at the end of a song and the song choice in a real match. Commercial licence of Flow output is still unconfirmed.

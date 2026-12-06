@@ -27,7 +27,7 @@ Play offline against computer players, open a room and play online with friends 
 Smarter bots, more music:
 
 - Hard bots now think for themselves: they pick when to swing, kick and back off, and fall off the stage less
-- Eight new Flow-made music tracks are in the project, not playing yet
+- Eight new Flow-made songs: menu, results and podium, a calm and an intense arena song, and one each for Construction, Kitchen and Hey Mate
 - Training tools for the bot brain (Colab notebook, PPO trainer)
 
 ## What's new in 0.6.0
