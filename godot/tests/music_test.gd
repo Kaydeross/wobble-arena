@@ -69,5 +69,35 @@ func _run() -> void:
 	music.stop_all()
 	for i in 3: await process_frame
 
+	# AI songs (docs/AI_ASSETS.md): off in headless runs, so switch them on by hand and check the choice per scene.
+	for k: String in music.AI_SONGS:
+		var a: AudioStream = load(music.AI_DIR + String(music.AI_SONGS[k]) + ".ogg")
+		check(a is AudioStreamOggVorbis and a.get_length() > 100.0, k + ": song loads, over 100 s long")
+		if a is AudioStreamOggVorbis: (a as AudioStreamOggVorbis).loop = false; music.streams[k] = a
+	music.ai_music = true
+	music.set_mood("menu")
+	check(music.pick_track() == "ai_menu", "menu mood plays the menu song")
+	music.set_mood("results"); music.won = true
+	check(music.pick_track() == "ai_podium", "a win plays the podium song")
+	music.won = false
+	check(music.pick_track() == "ai_results", "otherwise the results song")
+	music.set_mood("match"); music.theme = ""; music.intensity = 0.2; music.track = ""
+	check(music.pick_track() == "ai_calm", "a quiet arena match plays the calm song")
+	music.intensity = 0.9
+	check(music.pick_track() == "ai_intense", "a hot one plays the intense song")
+	music.theme = "kitchen"
+	check(music.pick_track() == "ai_kitchen", "a Kitchen match plays the Kitchen song")
+	music.theme = "australia"
+	check(music.pick_track() == "ai_outback", "an Australia match plays the Outback song")
+	music.theme = "construction"
+	check(music.pick_track() == "ai_construction", "a Construction match plays the Construction song")
+	music.ai_music = false
+	music.set_mood("menu")
+	check(music.pick_track() == "menu", "with AI music off the old menu loop returns")
+	music.stop_all()
+	for k: String in music.AI_SONGS: music.streams.erase(k)
+	for p: AudioStreamPlayer in music._players: p.stream = null
+	for i in 3: await process_frame
+
 	print("MUSIC ok" if fails == 0 else "MUSIC FAILED (%d)" % fails)
 	quit(1 if fails else 0)
